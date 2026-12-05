@@ -1,5 +1,7 @@
 package brachy.modularui.utils;
 
+import brachy.modularui.drawable.GuiDraw;
+
 import brachy.modularui.ModularUI;
 import brachy.modularui.api.drawable.IInterpolation;
 import brachy.modularui.utils.serialization.codec.CodecUtil;
@@ -9,7 +11,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
 import com.google.gson.JsonObject;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -805,12 +806,12 @@ public class Color {
     @OnlyIn(Dist.CLIENT)
     public static void setGlColor(int color) {
         if (color == 0) {
-            RenderSystem.setShaderColor(0, 0, 0, 0);
+            GuiDraw.setShaderColor(0, 0, 0, 0);
             return;
         }
         float a = getAlphaF(color);
         if (a == 0) a = 1f;
-        RenderSystem.setShaderColor(getRedF(color), getGreenF(color), getBlueF(color), a);
+        GuiDraw.setShaderColor(getRedF(color), getGreenF(color), getBlueF(color), a);
     }
 
     /**
@@ -821,10 +822,10 @@ public class Color {
     @OnlyIn(Dist.CLIENT)
     public static void setGlColorOpaque(int color) {
         if (color == 0) {
-            RenderSystem.setShaderColor(0, 0, 0, 0);
+            GuiDraw.setShaderColor(0, 0, 0, 0);
             return;
         }
-        RenderSystem.setShaderColor(getRedF(color), getGreenF(color), getBlueF(color), 1f);
+        GuiDraw.setShaderColor(getRedF(color), getGreenF(color), getBlueF(color), 1f);
     }
 
     /**

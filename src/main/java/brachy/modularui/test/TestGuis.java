@@ -19,9 +19,6 @@ import brachy.modularui.drawable.UITexture;
 import brachy.modularui.drawable.graph.GraphDrawable;
 import brachy.modularui.drawable.progress.CircularProgressDrawable;
 import brachy.modularui.drawable.progress.ProgressDrawable;
-import brachy.modularui.drawable.schema.ArraySchema;
-import brachy.modularui.drawable.schema.BlockHighlight;
-import brachy.modularui.drawable.schema.ISchema;
 import brachy.modularui.factory.ClientGUI;
 import brachy.modularui.screen.CustomModularScreen;
 import brachy.modularui.screen.ModularPanel;
@@ -32,7 +29,7 @@ import brachy.modularui.utils.Color;
 import brachy.modularui.utils.ColorShade;
 import brachy.modularui.utils.Interpolation;
 import brachy.modularui.utils.Interpolations;
-import brachy.modularui.utils.MUIRenderTypes;
+import brachy.modularui.drawable.render.MuiPipelines;
 import brachy.modularui.utils.math.DAM;
 import brachy.modularui.value.BoolValue;
 import brachy.modularui.value.DoubleValue;
@@ -48,7 +45,6 @@ import brachy.modularui.widgets.ItemDisplayWidget;
 import brachy.modularui.widgets.ListWidget;
 import brachy.modularui.widgets.ProgressWidget;
 import brachy.modularui.widgets.RichTextWidget;
-import brachy.modularui.widgets.SchemaWidget;
 import brachy.modularui.widgets.ScrollingTextWidget;
 import brachy.modularui.widgets.SlotGroupWidget;
 import brachy.modularui.widgets.ToggleButton;
@@ -59,7 +55,8 @@ import brachy.modularui.widgets.menu.ContextMenuButton;
 import brachy.modularui.widgets.menu.DropdownWidget;
 import brachy.modularui.widgets.textfield.TextFieldWidget;
 
-import net.minecraft.Util;
+import net.minecraft.client.gui.render.TextureSetup;
+import net.minecraft.util.Util;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -68,12 +65,10 @@ import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.fluids.FluidStack;
 
 import com.google.common.base.CaseFormat;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
 import org.apache.commons.lang3.tuple.Pair;
 import org.jetbrains.annotations.NotNull;
-import org.joml.Matrix4f;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -392,62 +387,9 @@ public class TestGuis extends CustomModularScreen {
     }
 
     public static @NotNull ModularPanel<?> buildWorldSchemaUI() {
-        /*
-         * TrackedDummyWorld world = new TrackedDummyWorld();
-         * world.addBlock(new BlockPos(0, 0, 0), new BlockInfo(Blocks.DIAMOND_BLOCK.getDefaultState()));
-         * world.addBlock(new BlockPos(0, 1, 0), new BlockInfo(Blocks.BEDROCK.getDefaultState()));
-         * world.addBlock(new BlockPos(1, 0, 1), new BlockInfo(Blocks.GOLD_BLOCK.getDefaultState()));
-         */
-        /*
-         * return ModularPanel.defaultPanel("main")
-         * .size(150)
-         * .overlay(new SchemaRenderer(BoxSchema.of(Minecraft.getMinecraft().world, new
-         * BlockPos(Platform.getClientPlayer()), 5))
-         * .cameraFunc((camera, schema) -> {
-         * double pitch = Math.PI / 4;
-         * double T = 4000D;
-         * double yaw = Minecraft.getSystemTime() % T / T * Math.PI * 2;
-         * camera.setLookAt(new BlockPos(Platform.getClientPlayer()), 20, yaw, pitch);
-         * })
-         * .isometric(true)
-         * .asIcon().size(140));
-         */
-
-        /*
-         * MapSchema world = new MapSchema.Builder()
-         * .add(new BlockPos(0, 0, 0), Blocks.DIAMOND_BLOCK.getDefaultState())
-         * .add(new BlockPos(0, 1, 0), Blocks.BEDROCK.getDefaultState())
-         * .add(new BlockPos(0, 2, 0), Blocks.WOOL.getDefaultState())
-         * .add(new BlockPos(1, 0, 1), Blocks.GOLD_BLOCK.getDefaultState())
-         * .add(new BlockPos(0, 3, 0), Blocks.BEACON.getDefaultState())
-         * .build();
-         */
-
-        ISchema schema = ArraySchema.builder()
-                .layer("D   D", "     ", "     ", "     ")
-                .layer(" DDD ", " E E ", "     ", "     ")
-                .layer(" DDD ", "  E  ", "  G  ", "  B  ")
-                .layer(" DDD ", " E E ", "     ", "     ")
-                .layer("D   D", "     ", "     ", "     ")
-                .where('D', Blocks.GOLD_BLOCK)
-                .where('E', Blocks.EMERALD_BLOCK)
-                .where('G', Blocks.DIAMOND_BLOCK)
-                .where('B', Blocks.BEACON)
-                .build();
-        var renderer = schema.createRenderer()
-                .rayTracing(true)
-                .highlightRenderer(new BlockHighlight(Color.withAlpha(Color.RED.main, 0.5f))
-                        .allSides(true)
-                        .thickness(0.1f));
-
-        var panel = ModularPanel.defaultPanel("main").size(170);
-        panel.child(new SchemaWidget(renderer)
-                .full())
-                .child(new SchemaWidget.LayerButton(renderer, 0, 3)
-                        .bottom(1)
-                        .left(1)
-                        .size(16));
-        return panel;
+        // TODO(26.1.2): restore the schema demo once the schema renderer is ported.
+        return ModularPanel.defaultPanel("main").size(170)
+                .child(Text.str("The schema renderer is not ported to 26.1.2 yet.").asWidget().center());
     }
 
     public static ModularPanel<?> buildCollapseDisabledChildrenUI() {
@@ -529,18 +471,18 @@ public class TestGuis extends CustomModularScreen {
                 context1.getGraphics(), x, y, width, height, color1.getColor(), color2.getColor());
         IDrawable correctedGradient = (context1, x, y, width, height, widgetTheme) -> {
             int points = 500;
-            Matrix4f pose = context1.graphicsPose().last().pose();
-            VertexConsumer buffer = context1.getGraphics().bufferSource().getBuffer(MUIRenderTypes.guiTriangleStrip());
-
-            float x0 = x;
-            float w = (float) width / points;
-            for (int i = 0; i < points; i++) {
-                int color = Color.lerp(color1.getColor(), color2.getColor(), (float) i / points);
-                int r = Color.getRed(color), g = Color.getGreen(color), b = Color.getBlue(color), a = 0xFF;
-                buffer.addVertex(pose, x0, y, 0).setColor(r, g, b, a);
-                buffer.addVertex(pose, x0, y + height, 0).setColor(r, g, b, a);
-                x0 += w;
-            }
+            int c1 = color1.getColor(), c2 = color2.getColor();
+            GuiDraw.submit(context1.getGraphics(), MuiPipelines.GUI_TRIANGLE_STRIP, TextureSetup.noTexture(),
+                    x, y, x + width, y + height, (buffer, pose) -> {
+                        float x0 = x;
+                        float w = (float) width / points;
+                        for (int i = 0; i < points; i++) {
+                            int color = Color.withAlpha(Color.lerp(c1, c2, (float) i / points), 0xFF);
+                            buffer.addVertexWith2DPose(pose, x0, y).setColor(color);
+                            buffer.addVertexWith2DPose(pose, x0, y + height).setColor(color);
+                            x0 += w;
+                        }
+                    });
         };
 
         ModularPanel<?> panel = new ModularPanel<>("colors").width(300).coverChildrenHeight().padding(7);

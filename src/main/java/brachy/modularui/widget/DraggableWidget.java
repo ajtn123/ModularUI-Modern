@@ -7,7 +7,7 @@ import brachy.modularui.screen.viewport.ModularGuiContext;
 import brachy.modularui.utils.HoveredWidgetList;
 import brachy.modularui.widget.sizer.Area;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import lombok.Getter;
 
@@ -29,7 +29,7 @@ public class DraggableWidget<W extends DraggableWidget<W>> extends Widget<W> imp
     }
 
     @Override
-    public void drawMovingState(GuiGraphics graphics, ModularGuiContext context, float partialTicks) {
+    public void drawMovingState(GuiGraphicsExtractor graphics, ModularGuiContext context, float partialTicks) {
         WidgetTree.drawTree(this, context, true, true);
     }
 

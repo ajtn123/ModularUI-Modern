@@ -2,7 +2,7 @@ package brachy.modularui.screen;
 
 import brachy.modularui.api.IMuiScreen;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.neoforged.api.distmarker.Dist;
@@ -26,7 +26,7 @@ public class ScreenWrapper extends Screen implements IMuiScreen {
     }
 
     @Override
-    public void renderBackground(@NotNull GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+    public void renderBackground(@NotNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
         handleDrawBackground(guiGraphics, mouseX, mouseY, partialTick, super::renderBackground);
     }
 

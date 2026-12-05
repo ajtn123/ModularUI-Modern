@@ -36,11 +36,11 @@ import brachy.modularui.widgets.slot.FluidSlot;
 import brachy.modularui.widgets.slot.ItemSlot;
 import brachy.modularui.widgets.slot.ModularSlot;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
@@ -181,7 +181,7 @@ public class TestMachine {
 
     public static class Recipe {
 
-        protected final ResourceLocation id;
+        protected final Identifier id;
         protected final List<ItemStack> inItems = new ArrayList<>(), outItems = new ArrayList<>();
         protected final List<FluidStack> inFluids = new ArrayList<>(), outFluids = new ArrayList<>();
         private int ticks = 80;

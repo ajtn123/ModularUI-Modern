@@ -30,7 +30,6 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
 import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.systems.RenderSystem;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.NotNull;
@@ -274,7 +273,7 @@ public class ItemSlot extends Widget<ItemSlot> implements IVanillaSlot, Interact
 
         // makes sure items of different layers don't interfere with each other visually
         float z = context.getCurrentDrawingZ() + 100;
-        context.graphicsPose().pushPose();
+        context.graphicsPose().pushMatrix();
         context.graphicsPose().translate(0, 0, z);
 
         if (!doDrawItem) {
@@ -283,7 +282,6 @@ public class ItemSlot extends Widget<ItemSlot> implements IVanillaSlot, Interact
             }
 
             if (!slotStack.isEmpty()) {
-                RenderSystem.enableDepthTest();
                 // render the item itself
 
                 context.getGraphics().renderItem(slotStack, 1, 1);
@@ -296,10 +294,9 @@ public class ItemSlot extends Widget<ItemSlot> implements IVanillaSlot, Interact
                 // render other overlays like durability bar
                 context.getGraphics().renderItemDecorations(((ScreenAccessor) screen).getFont(),
                         slotStack.copyWithCount(1), 1, 1, null);
-                RenderSystem.disableDepthTest();
             }
         }
-        context.graphicsPose().popPose();
+        context.graphicsPose().popMatrix();
     }
 
     @Override

@@ -2,7 +2,7 @@ package brachy.modularui.core.mixins.client;
 
 import brachy.modularui.overlay.OverlayStack;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 
 import org.objectweb.asm.Opcodes;
@@ -25,7 +25,7 @@ public abstract class AbstractWidgetMixin {
             at = @At(value = "FIELD",
                      opcode = Opcodes.PUTFIELD,
                      target = "Lnet/minecraft/client/gui/components/AbstractWidget;isHovered:Z"))
-    public void mui$fixHoveredState(GuiGraphics guiGraphics, int mouseX, int mouseY,
+    public void mui$fixHoveredState(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY,
                                     float partialTick, CallbackInfo ci) {
         // fixes buttons being hovered when an overlay element is already hovered
         this.isHovered &= !OverlayStack.isHoveringOverlay();

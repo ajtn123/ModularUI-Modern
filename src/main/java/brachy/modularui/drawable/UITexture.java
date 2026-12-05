@@ -10,7 +10,7 @@ import brachy.modularui.utils.serialization.codec.CodecUtil;
 import brachy.modularui.utils.serialization.codec.MutableObjectCodec;
 
 import net.minecraft.resources.FileToIdConverter;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
@@ -36,11 +36,11 @@ public class UITexture implements IDrawable {
     public static final MapCodec<UITexture> CODEC = IDrawable.CODECS.register("texture",
             CodecUtil.chainedMapCodec(CODEC_FROM_NAME.fieldOf("name"), CODEC_FROM_BUILDER));
 
-    public static final UITexture DEFAULT = fullImage(ResourceLocation.withDefaultNamespace("gui/options_background"),
+    public static final UITexture DEFAULT = fullImage(Identifier.withDefaultNamespace("gui/options_background"),
             ColorType.DEFAULT);
     public static final FileToIdConverter GUI_TEXTURE_ID_CONVERTER = new FileToIdConverter("textures/gui", ".png");
 
-    private static final ResourceLocation ICONS_LOCATION = ModularUI.id("textures/gui/icons.png");
+    private static final Identifier ICONS_LOCATION = ModularUI.id("textures/gui/icons.png");
 
     // only for usage in GuiTextures
     static UITexture icon(String name, int x, int y, int w, int h) {
@@ -62,7 +62,7 @@ public class UITexture implements IDrawable {
 
     @ToString.Include
     @Getter
-    public final ResourceLocation location;
+    public final Identifier location;
     @Getter
     public final float u0, v0, u1, v1;
     @Getter
@@ -84,7 +84,7 @@ public class UITexture implements IDrawable {
      * @param v1        y end offset of the image (0-1)
      * @param colorType a function to get which color from a widget theme should be used to color this texture.
      */
-    public UITexture(ResourceLocation location, float u0, float v0, float u1, float v1, @Nullable ColorType colorType) {
+    public UITexture(Identifier location, float u0, float v0, float u1, float v1, @Nullable ColorType colorType) {
         this(location, u0, v0, u1, v1, colorType, false, 0);
     }
 
@@ -99,7 +99,7 @@ public class UITexture implements IDrawable {
      * @param colorType a function to get which color from a widget theme should be used to color this texture.
      * @param nonOpaque whether the texture should draw with blend (if true) or not (if false)
      */
-    public UITexture(ResourceLocation location, float u0, float v0, float u1, float v1, @Nullable ColorType colorType,
+    public UITexture(Identifier location, float u0, float v0, float u1, float v1, @Nullable ColorType colorType,
                      boolean nonOpaque) {
         this(location, u0, v0, u1, v1, colorType, nonOpaque, 0);
     }
@@ -117,7 +117,7 @@ public class UITexture implements IDrawable {
      * @param nonOpaque     whether the texture should draw with blend (if true) or not (if false).
      * @param colorOverride color override for the texture in ARGB format. 0 means no override
      */
-    public UITexture(ResourceLocation location, float u0, float v0, float u1, float v1, @Nullable ColorType colorType,
+    public UITexture(Identifier location, float u0, float v0, float u1, float v1, @Nullable ColorType colorType,
                      boolean nonOpaque, int colorOverride) {
         this.colorType = colorType;
         boolean png = !location.getPath().endsWith(PNG_SUFFIX);
@@ -140,11 +140,11 @@ public class UITexture implements IDrawable {
         return new Builder();
     }
 
-    public static UITexture fullImage(ResourceLocation location) {
+    public static UITexture fullImage(Identifier location) {
         return new UITexture(location, 0, 0, 1, 1, null);
     }
 
-    public static UITexture fullImage(ResourceLocation location, ColorType colorType) {
+    public static UITexture fullImage(Identifier location, ColorType colorType) {
         return new UITexture(location, 0, 0, 1, 1, colorType);
     }
 
@@ -184,8 +184,7 @@ public class UITexture implements IDrawable {
     }
 
     public void draw(GuiContext context, float x, float y, float width, float height) {
-        GuiDraw.drawTexture(context.getLastGraphicsPose(), this.location, x, y, x + width, y + height, this.u0, this.v0,
-                this.u1, this.v1);
+        GuiDraw.drawTexture(context.getGraphics(), this.location, x, y, x + width, y + height, this.u0, this.v0, this.u1, this.v1);
     }
 
     public void drawSubArea(GuiContext context, float x, float y, float width, float height, float uStart, float vStart,
@@ -193,9 +192,7 @@ public class UITexture implements IDrawable {
                             float vEnd, WidgetTheme widgetTheme) {
         applyColor(this.colorType != null ? this.colorType.getColor(widgetTheme) :
                 ColorType.DEFAULT.getColor(widgetTheme));
-        GuiDraw.drawTexture(context.getLastGraphicsPose(), this.location, x, y, x + width, y + height, lerpU(uStart),
-                lerpV(vStart), lerpU(uEnd),
-                lerpV(vEnd), this.nonOpaque);
+        GuiDraw.drawTexture(context.getGraphics(), this.location, x, y, x + width, y + height, lerpU(uStart), lerpV(vStart), lerpU(uEnd), lerpV(vEnd));
     }
 
     @Override
@@ -261,7 +258,7 @@ public class UITexture implements IDrawable {
     public static class Builder {
 
         public static final MutableObjectCodec<Builder> CODEC = MutableObjectCodec.builder(UITexture::builder)
-                .add("location", Builder::location, Builder::getLocation, ResourceLocation.CODEC)
+                .add("location", Builder::location, Builder::getLocation, Identifier.CODEC)
                 .addOpt("imageWidth", Builder::setIw, Builder::getIw, Codec.INT, -1).alias("iw")
                 .addOpt("imageHeight", Builder::setIh, Builder::getIh, Codec.INT, -1).alias("ih")
                 .addOpt("x", Builder::setX, Builder::getX, Codec.INT, 0)
@@ -284,7 +281,7 @@ public class UITexture implements IDrawable {
                 .build();
 
         @Getter
-        private ResourceLocation location;
+        private Identifier location;
         @Getter
         @Setter
         private int iw = -1, ih = -1;
@@ -310,7 +307,7 @@ public class UITexture implements IDrawable {
         /**
          * @param loc location of the image to draw
          */
-        public Builder location(ResourceLocation loc) {
+        public Builder location(Identifier loc) {
             this.location = loc;
             return this;
         }
@@ -320,7 +317,7 @@ public class UITexture implements IDrawable {
          * @param path path of the image to draw
          */
         public Builder location(String mod, String path) {
-            this.location = ResourceLocation.fromNamespaceAndPath(mod, path);
+            this.location = Identifier.fromNamespaceAndPath(mod, path);
             return this;
         }
 
@@ -328,7 +325,7 @@ public class UITexture implements IDrawable {
          * @param path path of the image to draw in minecraft asset folder
          */
         public Builder location(String path) {
-            this.location = ResourceLocation.parse(path);
+            this.location = Identifier.parse(path);
             return this;
         }
 

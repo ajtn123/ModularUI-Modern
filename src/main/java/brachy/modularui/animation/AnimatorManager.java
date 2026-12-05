@@ -1,6 +1,6 @@
 package brachy.modularui.animation;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;

@@ -3,7 +3,6 @@ package brachy.modularui.drawable.progress;
 import brachy.modularui.screen.viewport.GuiContext;
 import brachy.modularui.theme.WidgetTheme;
 
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.util.Mth;
 
@@ -32,7 +31,6 @@ public class CircularProgressDrawable extends AbstractProgressDrawable<CircularP
         float angle = p * Mth.TWO_PI;
         context.getStencil().push(() -> {
             ShaderInstance lastShader = RenderSystem.getShader();
-            RenderSystem.setShader(GameRenderer::getPositionShader);
             Matrix4f pose = context.graphicsPose().last().pose();
             Tesselator tesselator = Tesselator.getInstance();
             BufferBuilder buffer = tesselator.begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION);
@@ -106,7 +104,6 @@ public class CircularProgressDrawable extends AbstractProgressDrawable<CircularP
             }
 
             BufferUploader.drawWithShader(buffer.buildOrThrow());
-            RenderSystem.setShader(() -> lastShader);
 
         }, x, y, width, height);
     }

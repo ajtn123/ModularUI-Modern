@@ -7,7 +7,7 @@ import brachy.modularui.screen.viewport.ModularGuiContext;
 import brachy.modularui.theme.WidgetThemeEntry;
 import brachy.modularui.utils.TooltipLines;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenPosition;
 
 import lombok.Getter;
@@ -126,5 +126,5 @@ public class JeiRecipeViewerSlot<I, T> extends RecipeViewerSlotWidget<I, JeiReci
 
     // disable JEI draw functionality
     @Override
-    public void drawWidget(GuiGraphics guiGraphics, double mouseX, double mouseY) {}
+    public void drawWidget(GuiGraphicsExtractor guiGraphics, double mouseX, double mouseY) {}
 }

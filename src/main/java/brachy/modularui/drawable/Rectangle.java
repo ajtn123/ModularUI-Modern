@@ -7,7 +7,7 @@ import brachy.modularui.screen.viewport.GuiContext;
 import brachy.modularui.theme.WidgetTheme;
 import brachy.modularui.utils.Color;
 import brachy.modularui.utils.Interpolations;
-import brachy.modularui.utils.MUIRenderTypes;
+import brachy.modularui.drawable.render.MuiPipelines;
 import brachy.modularui.utils.serialization.codec.MutableObjectCodec;
 
 import net.neoforged.api.distmarker.Dist;
@@ -19,7 +19,7 @@ import lombok.Getter;
 import lombok.Setter;
 import lombok.ToString;
 import lombok.experimental.Accessors;
-import org.joml.Matrix4f;
+import org.joml.Matrix3x2f;
 
 @ToString
 @Accessors(fluent = true, chain = true)
@@ -127,24 +127,25 @@ public class Rectangle implements IDrawable, IAnimatable<Rectangle> {
             float d = this.borderThickness;
             float x1 = x0 + width, y1 = y0 + height;
 
-            Matrix4f pose = context.getGraphics().pose().last().pose();
-            VertexConsumer bufferbuilder = context.getGraphics().bufferSource()
-                    .getBuffer(MUIRenderTypes.guiTriangleStrip());
-            v(pose, bufferbuilder, x0, y0, this.colorTL);
-            v(pose, bufferbuilder, x1 - d, y0 + d, this.colorTR);
-            v(pose, bufferbuilder, x1, y0, this.colorTR);
-            v(pose, bufferbuilder, x1 - d, y1 - d, this.colorBR);
-            v(pose, bufferbuilder, x1, y1, this.colorBR);
-            v(pose, bufferbuilder, x0 + d, y1 - d, this.colorBL);
-            v(pose, bufferbuilder, x0, y1, this.colorBL);
-            v(pose, bufferbuilder, x0 + d, y0 + d, this.colorTL);
-            v(pose, bufferbuilder, x0, y0, this.colorTL);
-            v(pose, bufferbuilder, x1 - d, y0 + d, this.colorTR);
+            int cTL = this.colorTL, cTR = this.colorTR, cBL = this.colorBL, cBR = this.colorBR;
+            GuiDraw.submit(context.getGraphics(), MuiPipelines.GUI_TRIANGLE_STRIP, TextureSetup.noTexture(),
+                    x0, y0, x1, y1, (buffer, pose) -> {
+                        v(pose, buffer, x0, y0, cTL);
+                        v(pose, buffer, x1 - d, y0 + d, cTR);
+                        v(pose, buffer, x1, y0, cTR);
+                        v(pose, buffer, x1 - d, y1 - d, cBR);
+                        v(pose, buffer, x1, y1, cBR);
+                        v(pose, buffer, x0 + d, y1 - d, cBL);
+                        v(pose, buffer, x0, y1, cBL);
+                        v(pose, buffer, x0 + d, y0 + d, cTL);
+                        v(pose, buffer, x0, y0, cTL);
+                        v(pose, buffer, x1 - d, y0 + d, cTR);
+                    });
         }
     }
 
-    private static void v(Matrix4f pose, VertexConsumer buffer, float x, float y, int c) {
-        buffer.addVertex(pose, x, y, 0).setColor(c);
+    private static void v(Matrix3x2f pose, VertexConsumer buffer, float x, float y, int c) {
+        buffer.addVertexWith2DPose(pose, x, y).setColor(c);
     }
 
     @Override

@@ -4,14 +4,13 @@ import brachy.modularui.api.GuiAxis;
 import brachy.modularui.drawable.GuiDraw;
 import brachy.modularui.utils.Color;
 import brachy.modularui.utils.Interpolations;
-import brachy.modularui.utils.MUIRenderTypes;
+import brachy.modularui.drawable.render.MuiPipelines;
 import brachy.modularui.utils.math.DAM;
 
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.gui.render.TextureSetup;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.Mth;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import lombok.Getter;
 
 public class Plot {
@@ -154,7 +153,7 @@ public class Plot {
         return index;
     }
 
-    public void draw(GuiGraphics graphics, GraphView view) {
+    public void draw(GuiGraphicsExtractor graphics, GraphView view) {
         if (xs.length == 0) return;
         if (xs.length == 1) {
             GuiDraw.drawRect(graphics, view.g2sX(xs[0]) - thickness / 2, view.g2sY(ys[0]) - thickness / 2, thickness,
@@ -165,17 +164,20 @@ public class Plot {
             redraw(view);
             this.dirty = false;
         }
-        int r = Color.getRed(color);
-        int g = Color.getGreen(color);
-        int b = Color.getBlue(color);
-        int a = Color.getAlpha(color);
-
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        var pose = graphics.pose().last().pose();
-        var buffer = graphics.bufferSource().getBuffer(MUIRenderTypes.guiTriangleStrip());
-        for (int i = 0; i < this.vertexBuffer.length; i += 2) {
-            buffer.addVertex(pose, this.vertexBuffer[i], this.vertexBuffer[i + 1], 0).setColor(r, g, b, a);
+        float[] vertices = this.vertexBuffer.clone();
+        float minX = Float.MAX_VALUE, minY = Float.MAX_VALUE, maxX = -Float.MAX_VALUE, maxY = -Float.MAX_VALUE;
+        for (int i = 0; i < vertices.length; i += 2) {
+            minX = Math.min(minX, vertices[i]);
+            maxX = Math.max(maxX, vertices[i]);
+            minY = Math.min(minY, vertices[i + 1]);
+            maxY = Math.max(maxY, vertices[i + 1]);
         }
+        GuiDraw.submit(graphics, MuiPipelines.GUI_TRIANGLE_STRIP, TextureSetup.noTexture(), minX, minY, maxX, maxY,
+                (buffer, pose) -> {
+                    for (int i = 0; i < vertices.length; i += 2) {
+                        buffer.addVertexWith2DPose(pose, vertices[i], vertices[i + 1]).setColor(color);
+                    }
+                });
     }
 
     public double[] getX() {

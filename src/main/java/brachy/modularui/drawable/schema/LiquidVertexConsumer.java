@@ -1,6 +1,6 @@
 package brachy.modularui.drawable.schema;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
+import org.jspecify.annotations.NullMarked;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.core.SectionPos;
 
@@ -17,7 +17,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
  * batch all visible chunks in schemas together.
  */
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public class LiquidVertexConsumer implements VertexConsumer {
 
     private final VertexConsumer delegate;

@@ -1,6 +1,6 @@
 package brachy.modularui.animation;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;

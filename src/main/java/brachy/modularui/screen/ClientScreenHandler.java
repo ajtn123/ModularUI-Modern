@@ -25,26 +25,23 @@ import brachy.modularui.utils.FpsCounter;
 import brachy.modularui.utils.Stencil;
 import brachy.modularui.widget.sizer.Area;
 import brachy.modularui.widgets.RichTextWidget;
-import brachy.modularui.widgets.SchemaWidget;
 import brachy.modularui.widgets.slot.ItemSlot;
 import brachy.modularui.widgets.slot.ModularSlot;
 import brachy.modularui.widgets.slot.SlotGroup;
 
-import net.minecraft.ChatFormatting;
-import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
-import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.HitResult;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -53,19 +50,14 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ContainerScreenEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
 import net.neoforged.neoforge.common.NeoForge;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.systems.RenderSystem;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.UnmodifiableView;
-import org.joml.Matrix4f;
-import org.lwjgl.opengl.GL11;
 
 import java.util.Collections;
 import java.util.List;
@@ -158,8 +150,9 @@ public class ClientScreenHandler {
 
     @SubscribeEvent
     public static void onScreenCharTyped(ScreenEvent.CharacterTyped.Pre event) {
-        char codePoint = event.getCodePoint();
-        int modifiers = event.getModifiers();
+        // ModularUI handles text as UTF-16 chars like vanilla text fields did before 1.21.9
+        char codePoint = (char) event.getCodePoint();
+        int modifiers = currentModifiers();
         defaultContext.updateTypedChar(codePoint, modifiers);
         if (validateGui(event.getScreen())) currentScreen.getContext().updateTypedChar(codePoint, modifiers);
 
@@ -224,7 +217,7 @@ public class ClientScreenHandler {
     public static void onScreenRenderLow(ScreenEvent.Render.Pre event) {
         int mx = event.getMouseX(), my = event.getMouseY();
         float pt = event.getPartialTick();
-        GuiGraphics gc = event.getGuiGraphics();
+        GuiGraphicsExtractor gc = event.getGuiGraphics();
         defaultContext.setGraphics(gc);
         defaultContext.updateState(mx, my, pt);
         defaultContext.reset();
@@ -253,7 +246,6 @@ public class ClientScreenHandler {
 
     @SubscribeEvent
     public static void onRenderTickPre(RenderFrameEvent.Pre event) {
-        GL11.glEnable(GL11.GL_STENCIL_TEST);
         Stencil.reset();
     }
 
@@ -374,7 +366,7 @@ public class ClientScreenHandler {
         }
         if (!hasLevel) return false; // E only closes in world
         if (Minecraft.getInstance().options.keyInventory
-                .isActiveAndMatches(InputConstants.getKey(keyCode, scanCode)) &&
+                .isActiveAndMatches(InputConstants.getKey(new KeyEvent(keyCode, scanCode, modifiers))) &&
                 !RecipeViewerHandler.getCurrent().isSearchFocused()) {
             dropOrClosePanel();
             return true;
@@ -392,7 +384,7 @@ public class ClientScreenHandler {
 
     public static void dragSlot(int button, double dragX, double dragY) {
         ModularGuiContext ctx = currentScreen.getContext();
-        getMCScreen().mouseDragged(ctx.getMouseX(), ctx.getMouseY(), button, dragX, dragY);
+        getMCScreen().mouseDragged(mouseEvent(ctx.getMouseX(), ctx.getMouseY(), button), dragX, dragY);
     }
 
     public static void clickSlot(ModularScreen ms, Slot slot) {
@@ -406,7 +398,7 @@ public class ClientScreenHandler {
                 acc.setChildren(Collections.emptyList());
                 // set clicked slot to make sure the container clicks the desired slot
                 clickableScreen.modularui$setClickedSlot(slot);
-                screen.mouseClicked(ctx.getMouseX(), ctx.getMouseY(), ctx.getLastMouseButton());
+                screen.mouseClicked(mouseEvent(ctx.getMouseX(), ctx.getMouseY(), ctx.getLastMouseButton()), false);
             } finally {
                 // undo modifications
                 clickableScreen.modularui$setClickedSlot(null);
@@ -418,15 +410,31 @@ public class ClientScreenHandler {
     public static void releaseSlot() {
         if (hasScreen() && getMCScreen() != null) {
             ModularGuiContext ctx = currentScreen.getContext();
-            getMCScreen().mouseReleased(ctx.getMouseX(), ctx.getMouseY(), ctx.getLastMouseButton());
+            getMCScreen().mouseReleased(mouseEvent(ctx.getMouseX(), ctx.getMouseY(), ctx.getLastMouseButton()));
         }
+    }
+
+    private static MouseButtonEvent mouseEvent(double x, double y, int button) {
+        return new MouseButtonEvent(x, y, new MouseButtonInfo(button, currentModifiers()));
+    }
+
+    /**
+     * Minecraft 26.1 no longer passes modifiers with typed characters, so they are read from the keyboard state.
+     */
+    public static int currentModifiers() {
+        Minecraft mc = Minecraft.getInstance();
+        int modifiers = 0;
+        if (mc.hasShiftDown()) modifiers |= GLFW.GLFW_MOD_SHIFT;
+        if (mc.hasControlDown()) modifiers |= GLFW.GLFW_MOD_CONTROL;
+        if (mc.hasAltDown()) modifiers |= GLFW.GLFW_MOD_ALT;
+        return modifiers;
     }
 
     public static boolean shouldDrawWorldBackground() {
         return /* ModularUI.isBlurLoaded() || */Minecraft.getInstance().level == null;
     }
 
-    public static void drawDarkBackground(Screen screen, GuiGraphics guiGraphics) {
+    public static void drawDarkBackground(Screen screen, GuiGraphicsExtractor guiGraphics) {
         if (hasScreen()) {
             float alpha = currentScreen.getMainPanel().getAlpha();
             // vanilla color values as hex
@@ -438,11 +446,12 @@ public class ClientScreenHandler {
                     Color.withAlpha(color, (int) (startAlpha * alpha)),
                     Color.withAlpha(color, (int) (endAlpha * alpha)));
             // noinspection removal,UnstableApiUsage
-            NeoForge.EVENT_BUS.post(new ScreenEvent.BackgroundRendered(screen, guiGraphics));
+            NeoForge.EVENT_BUS.post(new ScreenEvent.Render.Background(screen, guiGraphics,
+                    defaultContext.getAbsMouseX(), defaultContext.getAbsMouseY(), defaultContext.getRenderPartialTicks()));
         }
     }
 
-    public static void drawScreen(GuiGraphics graphics, ModularScreen muiScreen, Screen mcScreen,
+    public static void drawScreen(GuiGraphicsExtractor graphics, ModularScreen muiScreen, Screen mcScreen,
                                   int mouseX, int mouseY, float partialTicks) {
         if (mcScreen instanceof AbstractContainerScreen<?> container) {
             drawContainer(graphics, muiScreen, container, mouseX, mouseY, partialTicks);
@@ -451,43 +460,38 @@ public class ClientScreenHandler {
         }
     }
 
-    public static void drawScreenInternal(GuiGraphics graphics, ModularScreen muiScreen, Screen mcScreen, int mouseX,
+    public static void drawScreenInternal(GuiGraphicsExtractor graphics, ModularScreen muiScreen, Screen mcScreen, int mouseX,
                                           int mouseY, float partialTicks) {
         Stencil.reset();
         muiScreen.getContext().reset();
         muiScreen.getContext().getStencil().push(muiScreen.getScreenArea());
         muiScreen.render(graphics, mouseX, mouseY, partialTicks);
-        RenderSystem.disableDepthTest();
         drawVanillaElements(graphics, mcScreen, mouseX, mouseY, partialTicks);
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-        Lighting.setupForFlatItems();
+        GuiDraw.resetShaderColor();
+        graphics.nextStratum();
         muiScreen.drawForeground(graphics);
-        RenderSystem.enableDepthTest();
-        Lighting.setupFor3DItems();
         muiScreen.getContext().getStencil().pop();
     }
 
-    public static void drawContainer(GuiGraphics graphics, ModularScreen muiScreen, AbstractContainerScreen<?> mcScreen,
+    public static void drawContainer(GuiGraphicsExtractor graphics, ModularScreen muiScreen, AbstractContainerScreen<?> mcScreen,
                                      int mouseX, int mouseY, float partialTicks) {
         AbstractContainerScreenAccessor acc = (AbstractContainerScreenAccessor) mcScreen;
 
         Stencil.reset();
         muiScreen.getContext().reset();
         muiScreen.getContext().getStencil().push(muiScreen.getScreenArea());
-        mcScreen.renderBackground(graphics, mouseX, mouseY, partialTicks);
+        // container screens draw their background texture in extractBackground since 1.21.6
+        mcScreen.extractBackground(graphics, mouseX, mouseY, partialTicks);
+        NeoForge.EVENT_BUS.post(new ScreenEvent.Render.Background(mcScreen, graphics, mouseX, mouseY, partialTicks));
+        graphics.nextStratum();
         int x = mcScreen.getGuiLeft();
         int y = mcScreen.getGuiTop();
 
-        acc.invokeRenderBg(graphics, partialTicks, mouseX, mouseY);
         muiScreen.render(graphics, mouseX, mouseY, partialTicks);
 
-        RenderSystem.disableDepthTest();
         // mainly for invtweaks compat
         drawVanillaElements(graphics, mcScreen, mouseX, mouseY, partialTicks);
-        acc.setHoveredSlot(null);
-        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-        Lighting.setupForFlatItems();
-        // acc.invokeRenderLabels(graphics, mouseX, mouseY);
+        GuiDraw.resetShaderColor();
 
         acc.setHoveredSlot(null);
         IWidget hovered = muiScreen.getContext().getTopHovered();
@@ -495,84 +499,37 @@ public class ClientScreenHandler {
             acc.setHoveredSlot(vanillaSlot.getVanillaSlot());
         }
 
-        graphics.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-        graphics.pose().pushPose();
-        graphics.pose().translate(x, y, 0);
-        // noinspection UnstableApiUsage
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y);
         NeoForge.EVENT_BUS.post(new ContainerScreenEvent.Render.Foreground(mcScreen, graphics, mouseX, mouseY));
+        graphics.pose().popMatrix();
 
-        AbstractContainerMenu menu = mcScreen.getMenu();
-        ItemStack draggingItem = acc.getDraggingItem().isEmpty() ? menu.getCarried() : acc.getDraggingItem();
-        if (!draggingItem.isEmpty()) {
-            int xOffset = 8;
-            int yOffset = acc.getDraggingItem().isEmpty() ? 8 : 16;
-            String text = null;
+        mcScreen.extractCarriedItem(graphics, mouseX, mouseY);
+        mcScreen.extractSnapbackItem(graphics);
 
-            if (!acc.getDraggingItem().isEmpty() && acc.getIsSplittingStack()) {
-                draggingItem = draggingItem.copyWithCount(Mth.ceil(draggingItem.getCount() / 2.0F));
-            } else if (acc.getIsQuickCrafting() && acc.getQuickCraftSlots().size() > 1) {
-                draggingItem = draggingItem.copyWithCount(acc.getQuickCraftingRemainder());
-                if (draggingItem.isEmpty()) {
-                    text = ChatFormatting.YELLOW + "0";
-                }
-            }
-
-            drawFloatingItemStack(mcScreen, graphics, draggingItem, mouseX - x - xOffset, mouseY - y - yOffset, text);
-        }
-        graphics.pose().popPose();
-
-        if (!acc.getSnapbackItem().isEmpty()) {
-            float delta = (float) (Util.getMillis() - acc.getSnapbackTime()) / 100.0F;
-
-            if (delta >= 1.0F) {
-                delta = 1.0F;
-                acc.setSnapbackItem(ItemStack.EMPTY);
-            }
-
-            int snapBackOffsetX = acc.getSnapbackEnd().x - acc.getSnapbackStartX();
-            int snapBackOffsetY = acc.getSnapbackEnd().y - acc.getSnapbackStartY();
-            int snapBackX = acc.getSnapbackStartX() + (int) ((float) snapBackOffsetX * delta);
-            int snapBackY = acc.getSnapbackStartY() + (int) ((float) snapBackOffsetY * delta);
-            drawFloatingItemStack(mcScreen, graphics, acc.getSnapbackItem(), snapBackX, snapBackY, null);
-        }
-
+        graphics.nextStratum();
         muiScreen.drawForeground(graphics);
 
-        RenderSystem.enableDepthTest();
-        Lighting.setupFor3DItems();
         muiScreen.getContext().getStencil().pop();
     }
 
-    private static void drawFloatingItemStack(AbstractContainerScreen<?> mcScreen, GuiGraphics graphics,
-                                              ItemStack stack, int x, int y, String altText) {
-        graphics.pose().pushPose();
-        graphics.pose().translate(0.0F, 0.0F, 232.0F);
-
-        var font = IClientItemExtensions.of(stack).getFont(stack, IClientItemExtensions.FontContext.ITEM_COUNT);
-        if (font == null) font = ((ScreenAccessor) mcScreen).getFont();
-        graphics.renderItem(stack, x, y);
-        graphics.renderItemDecorations(font, stack,
-                x, y - (((AbstractContainerScreenAccessor) mcScreen).getDraggingItem().isEmpty() ? 0 : 8), altText);
-        graphics.pose().popPose();
-    }
-
     @ApiStatus.Internal
-    public static void drawVanillaElements(GuiGraphics graphics, Screen mcScreen, int mouseX, int mouseY,
+    public static void drawVanillaElements(GuiGraphicsExtractor graphics, Screen mcScreen, int mouseX, int mouseY,
                                            float partialTicks) {
         drawVanillaElements(graphics, mcScreen, mouseX, mouseY, partialTicks, r -> true);
     }
 
     @ApiStatus.Internal
-    public static void drawVanillaElements(GuiGraphics graphics, Screen mcScreen, int mouseX, int mouseY,
+    public static void drawVanillaElements(GuiGraphicsExtractor graphics, Screen mcScreen, int mouseX, int mouseY,
                                            float partialTicks, Predicate<Renderable> filter) {
         for (Renderable renderable : mcScreen.renderables) {
             if (filter.test(renderable)) {
-                renderable.render(graphics, mouseX, mouseY, partialTicks);
+                renderable.extractRenderState(graphics, mouseX, mouseY, partialTicks);
             }
         }
     }
 
-    public static void drawDebugScreen(GuiGraphics graphics, @Nullable ModularScreen muiScreen,
+    public static void drawDebugScreen(GuiGraphicsExtractor graphics, @Nullable ModularScreen muiScreen,
                                        @Nullable ModularScreen fallback) {
         fpsCounter.onDraw();
         if (!ModularUIConfig.Dev.debugUI()) return;
@@ -584,11 +541,8 @@ public class ClientScreenHandler {
                 muiScreen = fallback;
             }
         }
-        RenderSystem.disableDepthTest();
-        RenderSystem.enableBlend();
 
         ModularGuiContext context = muiScreen.getContext();
-        Matrix4f pose = graphics.pose().last().pose();
 
         int mouseX = context.getAbsMouseX(), mouseY = context.getAbsMouseY();
         int screenH = muiScreen.getScreenArea().height;
@@ -630,7 +584,7 @@ public class ClientScreenHandler {
 
             IWidget hovered = locatedHovered.getElement();
             locatedHovered.applyMatrix(context);
-            graphics.pose().pushPose();
+            graphics.pose().pushMatrix();
             context.applyTo(graphics.pose());
 
             Area area = hovered.getArea();
@@ -643,7 +597,7 @@ public class ClientScreenHandler {
                 GuiDraw.drawBorderOutsideXYWH(graphics, -area.rx, -area.ry, parent.getArea().width,
                         parent.getArea().height, scale, Color.withAlpha(outlineColor, 0.3f));
             }
-            graphics.pose().popPose();
+            graphics.pose().popMatrix();
             locatedHovered.unapplyMatrix(context);
             if (showHovered) {
                 if (ModularUIConfig.Dev.showWidgetTheme()) {
@@ -721,39 +675,15 @@ public class ClientScreenHandler {
                     }
                     s = I18n.get("modularui.debug.hovered", hoveredElement);
                     GuiDraw.drawText(graphics, s, 5, lineY, scale, textColor, true);
-                } else if (hovered instanceof SchemaWidget sw) {
-                    var r = sw.getSchemaRenderer();
-                    var res = r.lastRayTrace();
-                    if (r.captureDebugInfo() || res != null) {
-                        drawSegmentLine(graphics, lineY -= 4, scale, textColor);
-                        lineY -= 10;
-                    }
-                    if (r.captureDebugInfo()) {
-                        var vec = sw.getSchemaRenderer().openGLMousePos();
-                        s = I18n.get("modularui.debug.schema.debug", vec.z, vec.x, vec.y);
-                        GuiDraw.drawText(graphics, s, 5, lineY, scale, textColor, true);
-                        lineY -= shift;
-                    }
-                    if (res != null) {
-                        String block = "Miss";
-                        if (res.getType() == HitResult.Type.BLOCK) {
-                            var bs = r.schema().getLevel().getBlockState(res.getBlockPos());
-                            block = bs.getBlock().getName().getString();
-                        }
-                        s = I18n.get("modularui.debug.schema.raytrace", block,
-                                res.getBlockPos().getX(), res.getBlockPos().getY(), res.getBlockPos().getZ());
-                        GuiDraw.drawText(graphics, s, 5, lineY, scale, textColor, true);
-                        lineY -= shift;
-                    }
                 }
             }
         }
         // dot at mouse pos
         GuiDraw.drawRect(graphics, mouseX, mouseY, 1, 1, ModularUIConfig.Dev.cursorColor());
-        graphics.setColor(1f, 1f, 1f, 1f);
+        GuiDraw.resetShaderColor();
     }
 
-    private static void drawSegmentLine(GuiGraphics graphics, int y, float scale, int color) {
+    private static void drawSegmentLine(GuiGraphicsExtractor graphics, int y, float scale, int color) {
         GuiDraw.drawRect(graphics, 5, y, 140 * scale, 1 * scale, color);
     }
 

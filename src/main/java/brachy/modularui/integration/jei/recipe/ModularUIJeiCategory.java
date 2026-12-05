@@ -14,11 +14,11 @@ import brachy.modularui.screen.ModularScreen;
 import brachy.modularui.screen.RichTooltip;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenPosition;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
@@ -53,9 +53,9 @@ public abstract class ModularUIJeiCategory<T> implements IRecipeCategory<T> {
     private final LoadingCache<T, Dimensions> displaySizeCache;
 
     private final Function<T, IWidget> recipeUI;
-    private final Function<T, ResourceLocation> recipeIdGetter;
+    private final Function<T, Identifier> recipeIdGetter;
 
-    protected ModularUIJeiCategory(Function<T, IWidget> recipeUI, Function<T, ResourceLocation> recipeIdGetter) {
+    protected ModularUIJeiCategory(Function<T, IWidget> recipeUI, Function<T, Identifier> recipeIdGetter) {
         this.recipeUI = recipeUI;
         this.recipeIdGetter = recipeIdGetter;
 
@@ -76,7 +76,7 @@ public abstract class ModularUIJeiCategory<T> implements IRecipeCategory<T> {
     @ApiStatus.OverrideOnly
     protected Dimensions calculateSize(T recipe) {
         IWidget ui = this.recipeUI.apply(recipe);
-        ResourceLocation id = this.recipeIdGetter.apply(recipe);
+        Identifier id = this.recipeIdGetter.apply(recipe);
         int w = ui.resizer().getFixedPixelWidth(), h = ui.resizer().getFixedPixelHeight();
         if (w < 0 || h < 0) {
             ModularScreen screen = createScreen(ui, id.getNamespace(), SCREEN_NAME_PREFIX + id.getPath(), recipe);
@@ -130,7 +130,7 @@ public abstract class ModularUIJeiCategory<T> implements IRecipeCategory<T> {
     public abstract void setupRecipeIngredients(IRecipeLayoutBuilder builder, T recipe, IFocusGroup focuses);
 
     private ModularScreen createScreen(T recipe) {
-        ResourceLocation id = this.recipeIdGetter.apply(recipe);
+        Identifier id = this.recipeIdGetter.apply(recipe);
         return createScreen(this.recipeUI.apply(recipe), id.getNamespace(), SCREEN_NAME_PREFIX + id.getPath(), recipe);
     }
 
@@ -279,7 +279,7 @@ public abstract class ModularUIJeiCategory<T> implements IRecipeCategory<T> {
         }
 
         @Override
-        public void drawWidget(GuiGraphics graphics, double mouseX, double mouseY) {
+        public void drawWidget(GuiGraphicsExtractor graphics, double mouseX, double mouseY) {
             EmbedHandler.drawEmbed(this.screen, graphics, (int) mouseX, (int) mouseY,
                     Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
         }

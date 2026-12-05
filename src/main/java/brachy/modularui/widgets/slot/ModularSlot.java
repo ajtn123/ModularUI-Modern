@@ -4,7 +4,7 @@ import brachy.modularui.core.mixins.common.CombinedInvWrapperAccessor;
 import brachy.modularui.core.mixins.common.SlotAccessor;
 import brachy.modularui.value.sync.ItemSlotSyncHandler;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
@@ -156,7 +156,7 @@ public class ModularSlot extends SlotItemHandler {
     public void onCraftShiftClick(Player playerIn, ItemStack itemStack) {}
 
     @Override
-    public @Nullable Pair<ResourceLocation, ResourceLocation> getNoItemIcon() {
+    public @Nullable Pair<Identifier, Identifier> getNoItemIcon() {
         return null;
     }
 

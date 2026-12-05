@@ -15,8 +15,8 @@ import brachy.modularui.screen.ModularScreen;
 import brachy.modularui.screen.UISettings;
 import brachy.modularui.utils.CursorHandler;
 
-import net.minecraft.Util;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.Util;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
@@ -325,7 +325,7 @@ public class ModularGuiContext extends GuiContext {
     }
 
     @ApiStatus.Internal
-    public void drawDraggable(GuiGraphics graphics) {
+    public void drawDraggable(GuiGraphicsExtractor graphics) {
         if (hasDraggable()) {
             this.draggable.applyMatrix(this);
             this.draggable.getElement().drawMovingState(graphics, this, getRenderPartialTicks());

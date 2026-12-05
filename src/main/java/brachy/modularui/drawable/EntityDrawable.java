@@ -4,7 +4,7 @@ import brachy.modularui.api.drawable.IDrawable;
 import brachy.modularui.screen.viewport.GuiContext;
 import brachy.modularui.theme.WidgetTheme;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.Entity;
 
 import lombok.Getter;
@@ -20,9 +20,9 @@ public class EntityDrawable<T extends Entity> implements IDrawable {
     @Getter
     protected final T entity;
     @Setter
-    protected @Nullable BiConsumer<GuiGraphics, T> preDraw;
+    protected @Nullable BiConsumer<GuiGraphicsExtractor, T> preDraw;
     @Setter
-    protected @Nullable BiConsumer<GuiGraphics, T> postDraw;
+    protected @Nullable BiConsumer<GuiGraphicsExtractor, T> postDraw;
 
     @Setter
     private boolean followMouse;
@@ -33,8 +33,8 @@ public class EntityDrawable<T extends Entity> implements IDrawable {
         this(entity, null, null);
     }
 
-    public EntityDrawable(T entity, @Nullable BiConsumer<GuiGraphics, T> preDraw,
-                          @Nullable BiConsumer<GuiGraphics, T> postDraw) {
+    public EntityDrawable(T entity, @Nullable BiConsumer<GuiGraphicsExtractor, T> preDraw,
+                          @Nullable BiConsumer<GuiGraphicsExtractor, T> postDraw) {
         this.entity = entity;
         this.preDraw = preDraw;
         this.postDraw = postDraw;

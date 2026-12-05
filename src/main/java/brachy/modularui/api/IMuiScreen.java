@@ -8,7 +8,7 @@ import brachy.modularui.screen.ScreenWrapper;
 import brachy.modularui.screen.viewport.ModularGuiContext;
 import brachy.modularui.utils.Rectangle;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.Slot;
@@ -41,12 +41,12 @@ public interface IMuiScreen {
      * The intended usage is to override {@link Screen#renderBackground}
      * and call this method with the super method reference as the second parameter.
      *
-     * @param guiGraphics  this screen's {@link GuiGraphics} instance
+     * @param guiGraphics  this screen's {@link GuiGraphicsExtractor} instance
      * @param drawFunction a method reference to draw the world background normally with the
      *                     {@code guiGraphics} as the parameter
      */
     @ApiStatus.NonExtendable
-    default void handleDrawBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick,
+    default void handleDrawBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick,
                                       RenderFunction drawFunction) {
         if (ClientScreenHandler.shouldDrawWorldBackground()) {
             drawFunction.render(guiGraphics, mouseX, mouseY, partialTick);
@@ -105,6 +105,6 @@ public interface IMuiScreen {
     @FunctionalInterface
     interface RenderFunction {
 
-        void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick);
+        void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick);
     }
 }

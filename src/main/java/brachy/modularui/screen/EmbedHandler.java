@@ -1,14 +1,15 @@
 package brachy.modularui.screen;
 
+import brachy.modularui.drawable.GuiDraw;
+
 import brachy.modularui.api.IMuiScreen;
 import brachy.modularui.utils.Rectangle;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 
 import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.systems.RenderSystem;
 import org.jetbrains.annotations.Nullable;
 
 public class EmbedHandler {
@@ -21,15 +22,15 @@ public class EmbedHandler {
         return screen.getMainPanel().getArea().height;
     }
 
-    public static void drawEmbed(ModularScreen screen, GuiGraphics graphics, int mouseX, int mouseY,
+    public static void drawEmbed(ModularScreen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY,
                                  float partialTicks) {
         drawEmbed(screen, graphics, mouseX, mouseY, partialTicks, null, null);
     }
 
-    public static void drawEmbed(ModularScreen screen, GuiGraphics graphics, int mouseX, int mouseY, float partialTicks,
+    public static void drawEmbed(ModularScreen screen, GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks,
                                  @Nullable Runnable beforeDraw, @Nullable Runnable afterDraw) {
         screen.getContext().reset();
-        graphics.pose().pushPose();
+        graphics.pose().pushMatrix();
 
         if (beforeDraw != null) beforeDraw.run();
 
@@ -41,11 +42,10 @@ public class EmbedHandler {
 
         if (afterDraw != null) afterDraw.run();
 
-        RenderSystem.enableDepthTest();
         Lighting.setupFor3DItems();
-        RenderSystem.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
+        GuiDraw.setShaderColor(1.0f, 1.0f, 1.0f, 1.0f);
 
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
     }
 
     public record EmbedWrapper(ModularScreen screen) implements IMuiScreen {

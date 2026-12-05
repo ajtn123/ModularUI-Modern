@@ -8,7 +8,7 @@ import brachy.modularui.utils.serialization.json.JsonHelper;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.FileToIdConverter;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
@@ -41,7 +41,7 @@ import java.util.stream.Collectors;
 
 @ApiStatus.Internal
 @OnlyIn(Dist.CLIENT)
-public class ThemeManager extends SimplePreparableReloadListener<Map<String, List<ResourceLocation>>> {
+public class ThemeManager extends SimplePreparableReloadListener<Map<String, List<Identifier>>> {
 
     public static final ThemeManager INSTANCE = new ThemeManager();
 
@@ -65,19 +65,19 @@ public class ThemeManager extends SimplePreparableReloadListener<Map<String, Lis
     }
 
     @Override
-    protected @NotNull Map<String, List<ResourceLocation>> prepare(ResourceManager resourceManager,
+    protected @NotNull Map<String, List<Identifier>> prepare(ResourceManager resourceManager,
                                                                    ProfilerFiller profiler) {
         ModularUI.LOGGER.info("Reloading Themes...");
         ThemeAPI.INSTANCE.onReload();
 
-        Map<String, List<ResourceLocation>> themes = new Object2ObjectOpenHashMap<>();
+        Map<String, List<Identifier>> themes = new Object2ObjectOpenHashMap<>();
         profiler.startTick();
         List<String> themeJsonSources = new ArrayList<>();
         for (String namespace : resourceManager.getNamespaces()) {
             profiler.push(namespace);
 
             for (Resource resource : resourceManager
-                    .getResourceStack(ResourceLocation.fromNamespaceAndPath(namespace, THEMES_PATH))) {
+                    .getResourceStack(Identifier.fromNamespaceAndPath(namespace, THEMES_PATH))) {
                 profiler.push(resource.sourcePackId());
                 themeJsonSources.add(resource.sourcePackId());
 
@@ -108,7 +108,7 @@ public class ThemeManager extends SimplePreparableReloadListener<Map<String, Lis
                         continue;
                     }
                     themes.computeIfAbsent(entry.getKey(), key -> new ArrayList<>())
-                            .add(ResourceLocation.parse(entry.getValue().getAsString()));
+                            .add(Identifier.parse(entry.getValue().getAsString()));
                 }
                 profiler.pop();
             }
@@ -121,13 +121,13 @@ public class ThemeManager extends SimplePreparableReloadListener<Map<String, Lis
     }
 
     @Override
-    protected void apply(@NotNull Map<String, List<ResourceLocation>> themes,
+    protected void apply(@NotNull Map<String, List<Identifier>> themes,
                          @NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
         Map<String, ThemeJson> themeMap = new Object2ObjectOpenHashMap<>();
         profiler.startTick();
 
         // load json files from the path and parse their parent
-        for (Map.Entry<String, List<ResourceLocation>> entry : themes.entrySet()) {
+        for (Map.Entry<String, List<Identifier>> entry : themes.entrySet()) {
             if (entry.getValue().isEmpty()) continue;
             profiler.push(entry.getKey());
             ThemeJson theme = loadThemeJson(entry.getKey(), entry.getValue(), resourceManager, profiler);
@@ -220,13 +220,13 @@ public class ThemeManager extends SimplePreparableReloadListener<Map<String, Lis
         }
     }
 
-    private static ThemeJson loadThemeJson(String id, List<ResourceLocation> paths,
+    private static ThemeJson loadThemeJson(String id, List<Identifier> paths,
                                            @NotNull ResourceManager resourceManager, @NotNull ProfilerFiller profiler) {
         List<JsonObject> jsons = new ArrayList<>();
         boolean override = false;
-        for (ResourceLocation path : paths) {
+        for (Identifier path : paths) {
             profiler.push(path.toString());
-            ResourceLocation rl = THEME_LISTER.idToFile(path);
+            Identifier rl = THEME_LISTER.idToFile(path);
             Resource resource = resourceManager.getResource(rl).orElse(null);
             if (resource == null) {
                 profiler.pop();

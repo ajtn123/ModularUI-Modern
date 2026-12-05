@@ -3,7 +3,7 @@ package brachy.modularui.integration.emi.recipe;
 import brachy.modularui.integration.recipeviewer.RecipeViewerUtils;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import dev.emi.emi.api.recipe.EmiRecipe;
 import dev.emi.emi.api.recipe.EmiRecipeCategory;
@@ -13,15 +13,15 @@ import java.util.Comparator;
 
 public class ModularUIEmiCategory extends EmiRecipeCategory {
 
-    public ModularUIEmiCategory(ResourceLocation id, EmiRenderable icon) {
+    public ModularUIEmiCategory(Identifier id, EmiRenderable icon) {
         super(id, icon);
     }
 
-    public ModularUIEmiCategory(ResourceLocation id, EmiRenderable icon, EmiRenderable simplified) {
+    public ModularUIEmiCategory(Identifier id, EmiRenderable icon, EmiRenderable simplified) {
         super(id, icon, simplified);
     }
 
-    public ModularUIEmiCategory(ResourceLocation id, EmiRenderable icon, EmiRenderable simplified,
+    public ModularUIEmiCategory(Identifier id, EmiRenderable icon, EmiRenderable simplified,
                                 Comparator<EmiRecipe> sorter) {
         super(id, icon, simplified, sorter);
     }

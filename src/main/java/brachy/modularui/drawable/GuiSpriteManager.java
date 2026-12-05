@@ -1,49 +1,38 @@
 package brachy.modularui.drawable;
 
-import brachy.modularui.ModularUI;
-
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.renderer.texture.TextureManager;
-import net.minecraft.client.resources.TextureAtlasHolder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.data.AtlasIds;
+import net.minecraft.resources.Identifier;
 
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 /**
- * 1.21 has this class in vanilla, it can be used via {@code Minecraft.getGuiSprites()}.<br>
- * Here in 1.20 land, though, we have to implement it ourselves.
+ * Looks up ModularUI textures in the vanilla GUI atlas.
  * <p>
- * Note that the atlas JSON <i>should</i> be kept, as MC 1.21 only adds textures in gui/sprites to the atlas. We want
- * all of them.
+ * Vanilla only stitches {@code textures/gui/sprites} into that atlas. ModularUI's
+ * {@code assets/minecraft/atlases/gui.json} adds a directory source for all of {@code textures/gui}, so every GUI
+ * texture can be drawn from the atlas by its path relative to {@code textures/gui}.
  */
-public class GuiSpriteManager extends TextureAtlasHolder {
+public final class GuiSpriteManager {
 
-    public static final ResourceLocation LOCATION_GUI = ModularUI.id("textures/atlas/gui.png");
+    private GuiSpriteManager() {}
 
-    private static final ResourceLocation atlasInfoLocation = ModularUI.id("gui");
-    private static GuiSpriteManager instance = null;
-
-    public GuiSpriteManager(TextureManager textureManager) {
-        super(textureManager, LOCATION_GUI, atlasInfoLocation);
-
-        if (instance != null) {
-            throw new IllegalStateException("Cannot create more than one GuiTextureAtlas instance!");
-        }
-        instance = this;
-    }
-
-    public static GuiSpriteManager getInstance() {
-        if (instance == null) {
-            throw new IllegalStateException("Cannot get GuiTextureAtlas instance before it's initialized!");
-        }
-        return instance;
+    public static TextureAtlas getAtlas() {
+        return Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.GUI);
     }
 
     /**
-     * Gets a sprite associated with the passed resource location.
+     * @param location the sprite id, e.g. {@code "modularui:slot/item"}
+     * @return the sprite, or {@code null} if the atlas does not contain it
      */
-    @Override
-    public @NotNull TextureAtlasSprite getSprite(@NotNull ResourceLocation location) {
-        return super.getSprite(location);
+    public static @Nullable TextureAtlasSprite getSprite(Identifier location) {
+        TextureAtlasSprite sprite = getAtlas().getSprite(location);
+        if (sprite.contents().name().equals(MissingTextureAtlasSprite.getLocation())) {
+            return null;
+        }
+        return sprite;
     }
 }

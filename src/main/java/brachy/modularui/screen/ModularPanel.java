@@ -28,7 +28,7 @@ import brachy.modularui.widget.WidgetTree;
 import brachy.modularui.widget.sizer.Area;
 import brachy.modularui.widgets.SlotGroupWidget;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import lombok.Getter;

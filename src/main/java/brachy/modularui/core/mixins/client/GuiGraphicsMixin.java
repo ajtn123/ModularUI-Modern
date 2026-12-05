@@ -1,10 +1,10 @@
 package brachy.modularui.core.mixins.client;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import org.spongepowered.asm.mixin.Mixin;
 
-@Mixin(GuiGraphics.class)
+@Mixin(GuiGraphicsExtractor.class)
 public abstract class GuiGraphicsMixin {
     /*
      * @Shadow(remap = false)
@@ -87,10 +87,10 @@ public abstract class GuiGraphicsMixin {
      * }
      * 
      * GuiContext context = GuiContext.getDefault();
-     * GuiGraphics lastGraphics = context.getGraphics();
+     * GuiGraphicsExtractor lastGraphics = context.getGraphics();
      * 
      * context.setOverrideFont(font);
-     * context.setGraphics((GuiGraphics) (Object) this);
+     * context.setGraphics((GuiGraphicsExtractor) (Object) this);
      * tooltip.draw(context, this.tooltipStack);
      * 
      * context.setGraphics(lastGraphics);

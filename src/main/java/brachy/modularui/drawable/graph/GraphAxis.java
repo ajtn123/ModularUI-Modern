@@ -6,7 +6,7 @@ import brachy.modularui.drawable.text.TextRenderer;
 import brachy.modularui.utils.Alignment;
 import brachy.modularui.utils.math.DAM;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -169,7 +169,7 @@ public class GraphAxis {
         }
     }
 
-    void drawLabels(GraphView view, GraphAxis other, GuiGraphics graphics) {
+    void drawLabels(GraphView view, GraphAxis other, GuiGraphicsExtractor graphics) {
         textRenderer.setHardWrapOnBorder(false);
         if (axis.isHorizontal()) {
             textRenderer.setScale(TICK_LABEL_SCALE);

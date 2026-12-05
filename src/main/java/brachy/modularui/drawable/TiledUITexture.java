@@ -2,10 +2,8 @@ package brachy.modularui.drawable;
 
 import brachy.modularui.screen.viewport.GuiContext;
 
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import lombok.Getter;
 import lombok.experimental.Accessors;
 
@@ -20,7 +18,7 @@ public class TiledUITexture extends UITexture {
     /**
      * Use {@link UITexture#builder()} with {@link Builder#tiled()}
      */
-    TiledUITexture(ResourceLocation location, float u0, float v0, float u1, float v1, ColorType colorType,
+    TiledUITexture(Identifier location, float u0, float v0, float u1, float v1, ColorType colorType,
                    boolean nonOpaque, int colorOverride, int imageWidth, int imageHeight) {
         super(location, u0, v0, u1, v1, colorType, nonOpaque, colorOverride);
         this.imageWidth = imageWidth;
@@ -38,10 +36,7 @@ public class TiledUITexture extends UITexture {
             super.draw(context, x, y, width, height);
             return;
         }
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        GuiDraw.drawTiledTexture(context.getLastGraphicsPose(), this.location, x, y, width, height,
-                this.u0, this.v0, this.u1, this.v1,
-                this.imageWidth, this.imageHeight, 0);
+        GuiDraw.drawTiledTexture(context.getGraphics(), this.location, x, y, width, height, this.u0, this.v0, this.u1, this.v1, this.imageWidth, this.imageHeight);
     }
 
     @Override

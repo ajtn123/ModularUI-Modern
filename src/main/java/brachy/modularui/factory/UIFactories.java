@@ -2,7 +2,7 @@ package brachy.modularui.factory;
 
 import brachy.modularui.api.IUIHolder;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import org.jetbrains.annotations.ApiStatus;
 
@@ -26,11 +26,11 @@ public class UIFactories {
         return PlayerInventoryUIFactory.INSTANCE;
     }
 
-    public static SimpleUIFactory createSimple(ResourceLocation name, IUIHolder<GuiData> holder) {
+    public static SimpleUIFactory createSimple(Identifier name, IUIHolder<GuiData> holder) {
         return new SimpleUIFactory(name, holder);
     }
 
-    public static SimpleUIFactory createSimple(ResourceLocation name, Supplier<IUIHolder<GuiData>> holder) {
+    public static SimpleUIFactory createSimple(Identifier name, Supplier<IUIHolder<GuiData>> holder) {
         return new SimpleUIFactory(name, holder);
     }
 

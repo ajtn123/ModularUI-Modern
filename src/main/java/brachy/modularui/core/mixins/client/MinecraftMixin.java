@@ -3,7 +3,7 @@ package brachy.modularui.core.mixins.client;
 import brachy.modularui.client.ModularUIClient;
 import brachy.modularui.screen.ClientScreenHandler;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 

@@ -4,7 +4,7 @@ import brachy.modularui.api.drawable.IRichTextBuilder;
 import brachy.modularui.screen.viewport.GuiContext;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
 import net.minecraft.world.item.ItemStack;
@@ -83,7 +83,7 @@ public class RichTooltipEvent {
         @Getter
         private final IRichTextBuilder<?> tooltip;
 
-        public Pre(@NotNull ItemStack stack, @NotNull GuiGraphics graphics,
+        public Pre(@NotNull ItemStack stack, @NotNull GuiGraphicsExtractor graphics,
                    int x, int y, int screenWidth, int screenHeight, @NotNull Font font,
                    @NotNull List<ClientTooltipComponent> components, @NotNull ClientTooltipPositioner positioner,
                    IRichTextBuilder<?> tooltip) {
@@ -97,7 +97,7 @@ public class RichTooltipEvent {
         @Getter
         private final IRichTextBuilder<?> tooltip;
 
-        public Color(@NotNull ItemStack stack, @NotNull GuiGraphics graphics,
+        public Color(@NotNull ItemStack stack, @NotNull GuiGraphicsExtractor graphics,
                      int x, int y, @NotNull Font font, int background, int borderStart, int borderEnd,
                      @NotNull List<ClientTooltipComponent> components, IRichTextBuilder<?> tooltip) {
             super(stack, graphics, x, y, font, background, borderStart, borderEnd, components);

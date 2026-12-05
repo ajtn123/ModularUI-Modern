@@ -3,7 +3,7 @@ package brachy.modularui.utils;
 import brachy.modularui.ModularUI;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 
 import java.io.DataInput;
@@ -19,7 +19,7 @@ public class ImageUtil {
     private static final List<ImageType> TYPES = new ArrayList<>();
     private static final byte[] buffer = new byte[256];
 
-    public static Resource getResource(ResourceLocation resLoc) throws IOException {
+    public static Resource getResource(Identifier resLoc) throws IOException {
         return Minecraft.getInstance().getResourceManager().getResourceOrThrow(resLoc);
     }
 
@@ -31,7 +31,7 @@ public class ImageUtil {
      * @return packed size or negative error value
      * @throws IOException if the input stream is not a valid image file
      */
-    public static long readImageSize(ResourceLocation resLoc) throws IOException {
+    public static long readImageSize(Identifier resLoc) throws IOException {
         Resource res = getResource(resLoc);
         return readImageSize(res);
     }
@@ -79,7 +79,7 @@ public class ImageUtil {
         return (int) ((packedSize >> 32) & 0xFFFFFFFFL);
     }
 
-    public static boolean testImageSize(ResourceLocation resLoc, int width, int height) {
+    public static boolean testImageSize(Identifier resLoc, int width, int height) {
         long size;
         try {
             size = ImageUtil.readImageSize(resLoc);

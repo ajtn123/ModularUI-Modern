@@ -20,7 +20,7 @@ import brachy.modularui.widgets.slot.ItemSlot;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -197,7 +197,7 @@ public class TestRecipeViewerGuis {
         public static class RecipeCategory extends ModularUIJeiCategory<TestMachine.Recipe> {
 
             protected RecipeCategory(Function<TestMachine.Recipe, IWidget> recipeUI,
-                                     Function<TestMachine.Recipe, ResourceLocation> recipeIdGetter) {
+                                     Function<TestMachine.Recipe, Identifier> recipeIdGetter) {
                 super(recipeUI, recipeIdGetter);
             }
 
@@ -228,7 +228,7 @@ public class TestRecipeViewerGuis {
             }
 
             @Override
-            public @Nullable ResourceLocation getRegistryName(TestMachine.Recipe recipe) {
+            public @Nullable Identifier getRegistryName(TestMachine.Recipe recipe) {
                 return recipe.id;
             }
         }

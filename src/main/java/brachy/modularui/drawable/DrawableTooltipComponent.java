@@ -7,7 +7,7 @@ import brachy.modularui.screen.viewport.GuiContext;
 import brachy.modularui.theme.WidgetTheme;
 
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.world.inventory.tooltip.TooltipComponent;
 
@@ -38,9 +38,9 @@ public record DrawableTooltipComponent(IDrawable drawable) implements ClientTool
     }
 
     @Override
-    public void renderImage(@NotNull Font font, int x, int y, @NotNull GuiGraphics guiGraphics) {
+    public void renderImage(@NotNull Font font, int x, int y, @NotNull GuiGraphicsExtractor guiGraphics) {
         GuiContext context = GuiContext.getDefault();
-        GuiGraphics lastGraphics = context.getGraphics();
+        GuiGraphicsExtractor lastGraphics = context.getGraphics();
 
         context.setGraphics(guiGraphics);
         drawable.draw(context, x, y, getWidth(font), getHeight(), WidgetTheme.getDefault().theme());

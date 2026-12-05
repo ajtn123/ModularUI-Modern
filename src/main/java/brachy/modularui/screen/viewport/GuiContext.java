@@ -11,16 +11,16 @@ import brachy.modularui.widget.sizer.Area;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
-import com.mojang.blaze3d.vertex.PoseStack;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4f;
+import org.joml.Matrix3x2f;
+import org.joml.Matrix3x2fStack;
 
 /**
  * A gui context contains various properties like screen size, mouse position, last clicked button etc.
@@ -41,7 +41,7 @@ public class GuiContext extends GuiViewportStack {
     private final Area screenArea = new Area();
     @Getter
     @Setter(onMethod_ = @ApiStatus.Internal)
-    private GuiGraphics graphics = null;
+    private GuiGraphicsExtractor graphics = null;
     private @Nullable Font overrideFont = null;
     @Getter
     private final Stencil stencil = new Stencil(this);
@@ -172,13 +172,16 @@ public class GuiContext extends GuiViewportStack {
 
     /* Viewport */
 
-    public Matrix4f getLastGraphicsPose() {
-        if (graphics == null) return new Matrix4f();
-        return graphics.pose().last().pose();
+    /**
+     * @return a copy of the current 2D graphics pose
+     */
+    public Matrix3x2f getLastGraphicsPose() {
+        if (graphics == null) return new Matrix3x2f();
+        return new Matrix3x2f(graphics.pose());
     }
 
-    public PoseStack graphicsPose() {
-        if (graphics == null) return new PoseStack();
+    public Matrix3x2fStack graphicsPose() {
+        if (graphics == null) return new Matrix3x2fStack(16);
         return graphics.pose();
     }
 

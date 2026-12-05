@@ -54,7 +54,7 @@ public record TooltipComponentIcon(ClientTooltipComponent clientComponent, boole
     @Override
     public void draw(GuiContext context, int x, int y, int width, int height, WidgetTheme widgetTheme) {
         Font font = context.getFont();
-        context.graphicsPose().pushPose();
+        context.graphicsPose().pushMatrix();
 
         // rescale the tooltip component if we happen to go out of its bounds
         if (forceFitInBounds) {
@@ -72,6 +72,6 @@ public record TooltipComponentIcon(ClientTooltipComponent clientComponent, boole
         clientComponent.renderText(font, x, y, context.getLastGraphicsPose(), context.getGraphics().bufferSource());
         clientComponent.renderImage(font, x, y, context.getGraphics());
 
-        context.graphicsPose().popPose();
+        context.graphicsPose().popMatrix();
     }
 }

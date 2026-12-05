@@ -12,7 +12,7 @@ import brachy.modularui.value.sync.ModularSyncManager;
 import brachy.modularui.value.sync.PanelSyncManager;
 import brachy.modularui.widget.sizer.ResizeNode;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.network.chat.Component;
 
 import org.apache.commons.lang3.mutable.MutableInt;

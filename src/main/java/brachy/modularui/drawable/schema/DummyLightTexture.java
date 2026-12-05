@@ -106,7 +106,7 @@ public class DummyLightTexture implements AutoCloseable {
         lightmapTexture.bind();
         RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
         RenderSystem.texParameter(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
-        RenderSystem.setShaderColor(1, 1, 1, 1);
+        GuiDraw.setShaderColor(1, 1, 1, 1);
     }
 
     @Override

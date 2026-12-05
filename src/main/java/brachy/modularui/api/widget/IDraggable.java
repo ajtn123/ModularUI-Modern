@@ -6,7 +6,7 @@ import brachy.modularui.widget.DraggableWidget;
 import brachy.modularui.widget.WidgetTree;
 import brachy.modularui.widget.sizer.Area;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -27,7 +27,7 @@ public interface IDraggable {
      * @param graphics
      * @param partialTicks difference from last from
      */
-    void drawMovingState(GuiGraphics graphics, ModularGuiContext context, float partialTicks);
+    void drawMovingState(GuiGraphicsExtractor graphics, ModularGuiContext context, float partialTicks);
 
     /**
      * @param button the mouse button that's holding down

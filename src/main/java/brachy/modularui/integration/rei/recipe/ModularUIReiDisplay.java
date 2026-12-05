@@ -12,9 +12,9 @@ import brachy.modularui.screen.ModularScreen;
 import brachy.modularui.screen.RichTooltip;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.events.GuiEventListener;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 
 import lombok.Getter;
@@ -40,7 +40,7 @@ public abstract class ModularUIReiDisplay implements Display {
 
     private static final String SCREEN_NAME_PREFIX = "rei_display_";
 
-    private final ResourceLocation recipeId;
+    private final Identifier recipeId;
     private final Supplier<IWidget> recipeUI;
     @Getter
     protected final CategoryIdentifier<?> categoryIdentifier;
@@ -48,7 +48,7 @@ public abstract class ModularUIReiDisplay implements Display {
     private boolean sizeCalculated = false;
     private int displayWidth, displayHeight;
 
-    public ModularUIReiDisplay(ResourceLocation recipeId, Supplier<IWidget> recipeUI,
+    public ModularUIReiDisplay(Identifier recipeId, Supplier<IWidget> recipeUI,
                                CategoryIdentifier<?> categoryId) {
         this.recipeId = recipeId;
         this.recipeUI = recipeUI;
@@ -131,7 +131,7 @@ public abstract class ModularUIReiDisplay implements Display {
     }
 
     @Override
-    public Optional<ResourceLocation> getDisplayLocation() {
+    public Optional<Identifier> getDisplayLocation() {
         return Optional.of(this.recipeId);
     }
 
@@ -153,7 +153,7 @@ public abstract class ModularUIReiDisplay implements Display {
         }
 
         @Override
-        public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
             EmbedHandler.drawEmbed(this.screen, graphics, mouseX, mouseY, partialTick, () -> {
                 screen.getContext().pushMatrix();
                 screen.getContext().translate(this.offsetX, this.offsetY);

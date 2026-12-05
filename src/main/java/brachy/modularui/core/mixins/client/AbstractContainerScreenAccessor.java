@@ -1,6 +1,6 @@
 package brachy.modularui.core.mixins.client;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -75,8 +75,8 @@ public interface AbstractContainerScreenAccessor {
     long getSnapbackTime();
 
     @Invoker
-    void invokeRenderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY);
+    void invokeRenderLabels(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY);
 
     @Invoker
-    void invokeRenderBg(GuiGraphics guiGraphics, float partialTicks, int mouseX, int mouseY);
+    void invokeRenderBg(GuiGraphicsExtractor guiGraphics, float partialTicks, int mouseX, int mouseY);
 }

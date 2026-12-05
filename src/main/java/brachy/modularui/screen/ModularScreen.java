@@ -21,22 +21,20 @@ import brachy.modularui.widget.sizer.Area;
 import brachy.modularui.widget.sizer.ScreenResizeNode;
 import brachy.modularui.widgets.menu.MenuPanel;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.common.NeoForge;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.platform.Window;
-import com.mojang.blaze3d.systems.RenderSystem;
 import it.unimi.dsi.fastutil.objects.Object2ObjectArrayMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
@@ -47,7 +45,6 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.MustBeInvokedByOverriders;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
-import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -360,13 +357,21 @@ public class ModularScreen implements Renderable {
      * Do not call, only override!
      */
     @Override
-    public void render(@NotNull GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void extractRenderState(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+        render(graphics, mouseX, mouseY, partialTick);
+    }
+
+    /**
+     * Draws this screen and all open panels with their whole widget tree.
+     * <p>
+     * Do not call, only override!
+     */
+    public void render(@NotNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
         if (!this.context.getUIType().isScreen) {
             checkManualUpdate(); // embeds can't trigger frame updates the proper way
         }
         this.context.setGraphics(graphics);
         this.context.updateState(mouseX, mouseY, partialTick);
-        Lighting.setupForFlatItems();
 
         this.context.pushViewport(null, this.context.getScreenArea());
         for (ModularPanel<?> panel : this.panelManager.getReverseOpenPanels()) {
@@ -376,9 +381,8 @@ public class ModularScreen implements Renderable {
                         Color.argb(16, 16, 16, (int) (125 * panel.getAlpha())));
             }
             WidgetTree.drawTree(panel, this.context);
-            // clear depth, so that anything drawn next will be guaranteed to be on top
-            RenderSystem.clearDepth(1);
-            RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+            // start a new stratum, so that anything drawn next will be guaranteed to be on top
+            graphics.nextStratum();
         }
         this.context.updateZ(0);
         this.context.popViewport(null);
@@ -391,10 +395,8 @@ public class ModularScreen implements Renderable {
      * <p>
      * Do not call, only override!
      */
-    public void drawForeground(GuiGraphics graphics) {
+    public void drawForeground(GuiGraphicsExtractor graphics) {
         this.context.setGraphics(graphics);
-        Lighting.setupForFlatItems();
-        RenderSystem.disableDepthTest();
 
         this.context.pushViewport(null, this.context.getScreenArea());
         for (ModularPanel<?> panel : this.panelManager.getReverseOpenPanels()) {
@@ -653,12 +655,12 @@ public class ModularScreen implements Renderable {
     }
 
     /**
-     * @return the owner and name as a {@link ResourceLocation}
+     * @return the owner and name as a {@link Identifier}
      * @see #getOwner()
      * @see #getName()
      */
-    public ResourceLocation getResourceLocation() {
-        return ResourceLocation.fromNamespaceAndPath(this.owner, this.name);
+    public Identifier getResourceLocation() {
+        return Identifier.fromNamespaceAndPath(this.owner, this.name);
     }
 
     public ModularSyncManager getSyncManager() {

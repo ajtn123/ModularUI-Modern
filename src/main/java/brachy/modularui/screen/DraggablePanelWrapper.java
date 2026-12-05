@@ -6,7 +6,7 @@ import brachy.modularui.screen.viewport.ModularGuiContext;
 import brachy.modularui.widget.WidgetTree;
 import brachy.modularui.widget.sizer.Area;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import lombok.Getter;
 
@@ -25,7 +25,7 @@ public class DraggablePanelWrapper implements IDraggable {
     }
 
     @Override
-    public void drawMovingState(GuiGraphics graphics, ModularGuiContext context, float partialTicks) {
+    public void drawMovingState(GuiGraphicsExtractor graphics, ModularGuiContext context, float partialTicks) {
         context.pushMatrix();
         transform(context);
         WidgetTree.drawTree(this.panel, context, true, true);

@@ -7,13 +7,13 @@ import brachy.modularui.utils.NetworkUtils;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 public record SyncHandlerPacket(int networkId, String panel, String key, boolean action, RegistryFriendlyByteBuf packet)
         implements CustomPacketPayload {
 
-    public static final ResourceLocation ID = ModularUI.id("sync_message");
+    public static final Identifier ID = ModularUI.id("sync_message");
     public static final Type<SyncHandlerPacket> TYPE = new Type<>(ID);
     public static final StreamCodec<RegistryFriendlyByteBuf, SyncHandlerPacket> CODEC = StreamCodec
             .ofMember(SyncHandlerPacket::encode, SyncHandlerPacket::decode);

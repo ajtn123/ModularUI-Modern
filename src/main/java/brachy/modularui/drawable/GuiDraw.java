@@ -1,55 +1,53 @@
 package brachy.modularui.drawable;
 
 import brachy.modularui.api.drawable.IRichTextBuilder;
+import brachy.modularui.drawable.render.MuiPipelines;
+import brachy.modularui.drawable.render.MuiRenderState;
 import brachy.modularui.drawable.text.TextRenderer;
 import brachy.modularui.screen.event.RichTooltipEvent;
 import brachy.modularui.screen.viewport.GuiContext;
 import brachy.modularui.screen.viewport.ModularGuiContext;
 import brachy.modularui.utils.Alignment;
 import brachy.modularui.utils.Color;
-import brachy.modularui.utils.MUIRenderTypes;
 import brachy.modularui.utils.RectangleF;
 import brachy.modularui.utils.math.NumberFormat;
 import brachy.modularui.widget.sizer.Area;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.material.Fluid;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
-import net.neoforged.neoforge.client.event.RenderTooltipEvent;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.neoforged.neoforge.client.fluid.FluidTintSource;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.fluids.FluidStack;
 
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import org.jetbrains.annotations.Nullable;
-import org.joml.Matrix4d;
-import org.joml.Matrix4f;
+import org.joml.Matrix3x2f;
 import org.joml.Quaternionf;
+import org.joml.Vector2f;
 import org.joml.Vector3f;
 
 import java.util.List;
@@ -59,612 +57,491 @@ import static brachy.modularui.drawable.UITexture.GUI_TEXTURE_ID_CONVERTER;
 import static net.minecraft.util.Mth.HALF_PI;
 import static net.minecraft.util.Mth.TWO_PI;
 
+/**
+ * Low level drawing helpers.
+ * <p>
+ * Minecraft 26.1 records GUI elements during screen extraction and draws them later, so every helper submits a
+ * {@link MuiRenderState} with the pose and scissor area that are current when it is called. There is no global
+ * shader state any more. The tint that used to come from {@code RenderSystem.setShaderColor} is kept here as
+ * {@link #setShaderColor(float, float, float, float)} and is multiplied into textured vertices, and the texture that
+ * used to be bound with {@code RenderSystem.setShaderTexture} is kept as {@link #setTexture(Identifier)}.
+ */
 public class GuiDraw {
 
     private static final TextRenderer textRenderer = new TextRenderer();
 
-    public static void drawRect(GuiGraphics graphics, float x0, float y0, float w, float h, int color) {
-        Matrix4f pose = graphics.pose().last().pose();
-        VertexConsumer builder = graphics.bufferSource().getBuffer(RenderType.guiOverlay());
-        drawRectRaw(builder, pose, x0, y0, x0 + w, y0 + h, color);
+    private static int shaderColor = 0xFFFFFFFF;
+    private static Identifier currentTexture = MissingTextureAtlasSprite.getLocation();
+
+    /* ------------------------------------------------------------------ */
+    /* State and submission */
+    /* ------------------------------------------------------------------ */
+
+    /**
+     * Sets the tint applied to textured draws. Replaces {@code RenderSystem.setShaderColor}.
+     */
+    public static void setShaderColor(float r, float g, float b, float a) {
+        shaderColor = ARGB.colorFromFloat(a, r, g, b);
     }
 
-    public static void drawHorizontalGradientRect(GuiGraphics graphics, float x0, float y0, float w, float h,
+    /**
+     * Sets the tint applied to textured draws as an ARGB color.
+     */
+    public static void setShaderColor(int argb) {
+        shaderColor = argb;
+    }
+
+    public static void resetShaderColor() {
+        shaderColor = 0xFFFFFFFF;
+    }
+
+    public static int getShaderColor() {
+        return shaderColor;
+    }
+
+    /**
+     * Sets the texture used by the texture helpers that do not take one. Replaces
+     * {@code GuiDraw.setTexture(location)}.
+     */
+    public static void setTexture(Identifier location) {
+        currentTexture = location;
+    }
+
+    public static Identifier getTexture() {
+        return currentTexture;
+    }
+
+    public static TextureSetup textureSetup(Identifier location) {
+        AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(location);
+        return TextureSetup.singleTexture(texture.getTextureView(), texture.getSampler());
+    }
+
+    /**
+     * Submits a GUI element. The bounds are the untransformed extent of the vertices and are only used for culling
+     * and layering, so they may be larger than the shape.
+     */
+    public static void submit(GuiGraphicsExtractor graphics, RenderPipeline pipeline, TextureSetup textureSetup,
+                              float minX, float minY, float maxX, float maxY, MuiRenderState.VertexWriter writer) {
+        Matrix3x2f pose = new Matrix3x2f(graphics.pose());
+        ScreenRectangle scissor = graphics.peekScissorStack();
+        int x0 = Mth.floor(Math.min(minX, maxX)), y0 = Mth.floor(Math.min(minY, maxY));
+        int x1 = Mth.ceil(Math.max(minX, maxX)), y1 = Mth.ceil(Math.max(minY, maxY));
+        ScreenRectangle bounds = new ScreenRectangle(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0))
+                .transformMaxBounds(pose);
+        if (scissor != null) {
+            bounds = scissor.intersection(bounds);
+            if (bounds == null) return;
+        }
+        graphics.submitGuiElementRenderState(new MuiRenderState(pipeline, textureSetup, pose, writer, scissor, bounds));
+    }
+
+    private static void submitColored(GuiGraphicsExtractor graphics, RenderPipeline pipeline,
+                                      float minX, float minY, float maxX, float maxY,
+                                      MuiRenderState.VertexWriter writer) {
+        submit(graphics, pipeline, TextureSetup.noTexture(), minX, minY, maxX, maxY, writer);
+    }
+
+    private static VertexConsumer vertex(VertexConsumer buffer, Matrix3x2f pose, float x, float y) {
+        return buffer.addVertexWith2DPose(pose, x, y);
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Rectangles */
+    /* ------------------------------------------------------------------ */
+
+    public static void drawRect(GuiGraphicsExtractor graphics, float x0, float y0, float w, float h, int color) {
+        float x1 = x0 + w, y1 = y0 + h;
+        submitColored(graphics, RenderPipelines.GUI, x0, y0, x1, y1,
+                (buffer, pose) -> drawRectRaw(buffer, pose, x0, y0, x1, y1, color));
+    }
+
+    public static void drawHorizontalGradientRect(GuiGraphicsExtractor graphics, float x0, float y0, float w, float h,
                                                   int colorLeft, int colorRight) {
         drawRect(graphics, x0, y0, w, h, colorLeft, colorRight, colorLeft, colorRight);
     }
 
-    public static void drawVerticalGradientRect(GuiGraphics graphics, float x0, float y0, float w, float h,
+    public static void drawVerticalGradientRect(GuiGraphicsExtractor graphics, float x0, float y0, float w, float h,
                                                 int colorTop, int colorBottom) {
         drawRect(graphics, x0, y0, w, h, colorTop, colorTop, colorBottom, colorBottom);
     }
 
-    public static void drawRect(GuiGraphics graphics, float x0, float y0, float w, float h,
+    public static void drawRect(GuiGraphicsExtractor graphics, float x0, float y0, float w, float h,
                                 int colorTL, int colorTR, int colorBL, int colorBR) {
-        Matrix4f pose = graphics.pose().last().pose();
-        VertexConsumer buffer = graphics.bufferSource().getBuffer(RenderType.guiOverlay());
-
         float x1 = x0 + w, y1 = y0 + h;
-        buffer.addVertex(pose, x0, y0, 0.0f)
-                .setColor(Color.getRed(colorTL), Color.getGreen(colorTL), Color.getBlue(colorTL),
-                        Color.getAlpha(colorTL));
-        buffer.addVertex(pose, x0, y1, 0.0f)
-                .setColor(Color.getRed(colorBL), Color.getGreen(colorBL), Color.getBlue(colorBL),
-                        Color.getAlpha(colorBL));
-        buffer.addVertex(pose, x1, y1, 0.0f)
-                .setColor(Color.getRed(colorBR), Color.getGreen(colorBR), Color.getBlue(colorBR),
-                        Color.getAlpha(colorBR));
-        buffer.addVertex(pose, x1, y0, 0.0f)
-                .setColor(Color.getRed(colorTR), Color.getGreen(colorTR), Color.getBlue(colorTR),
-                        Color.getAlpha(colorTR));
+        submitColored(graphics, RenderPipelines.GUI, x0, y0, x1, y1, (buffer, pose) -> {
+            vertex(buffer, pose, x0, y0).setColor(colorTL);
+            vertex(buffer, pose, x0, y1).setColor(colorBL);
+            vertex(buffer, pose, x1, y1).setColor(colorBR);
+            vertex(buffer, pose, x1, y0).setColor(colorTR);
+        });
     }
 
-    public static void drawRectRaw(VertexConsumer buffer, Matrix4f pose, float x0, float y0, float x1, float y1,
+    public static void drawRectRaw(VertexConsumer buffer, Matrix3x2f pose, float x0, float y0, float x1, float y1,
                                    int color) {
-        int r = Color.getRed(color);
-        int g = Color.getGreen(color);
-        int b = Color.getBlue(color);
-        int a = Color.getAlpha(color);
-        drawRectRaw(buffer, pose, x0, y0, x1, y1, r, g, b, a);
+        vertex(buffer, pose, x0, y0).setColor(color);
+        vertex(buffer, pose, x0, y1).setColor(color);
+        vertex(buffer, pose, x1, y1).setColor(color);
+        vertex(buffer, pose, x1, y0).setColor(color);
     }
 
-    public static void drawRectRaw(VertexConsumer buffer, Matrix4f pose, float x0, float y0, float x1, float y1,
+    public static void drawRectRaw(VertexConsumer buffer, Matrix3x2f pose, float x0, float y0, float x1, float y1,
                                    int r, int g, int b, int a) {
-        buffer.addVertex(pose, x0, y0, 0.0f).setColor(r, g, b, a);
-        buffer.addVertex(pose, x0, y1, 0.0f).setColor(r, g, b, a);
-        buffer.addVertex(pose, x1, y1, 0.0f).setColor(r, g, b, a);
-        buffer.addVertex(pose, x1, y0, 0.0f).setColor(r, g, b, a);
+        drawRectRaw(buffer, pose, x0, y0, x1, y1, ARGB.color(a, r, g, b));
     }
 
-    public static void drawCircle(GuiGraphics graphics, float x0, float y0, float diameter, int color, int segments) {
+    /* ------------------------------------------------------------------ */
+    /* Circles and rounded rectangles */
+    /* ------------------------------------------------------------------ */
+
+    public static void drawCircle(GuiGraphicsExtractor graphics, float x0, float y0, float diameter, int color,
+                                  int segments) {
         drawEllipse(graphics, x0, y0, diameter, diameter, color, color, segments);
     }
 
-    public static void drawCircle(GuiGraphics graphics, float x0, float y0, float diameter,
+    public static void drawCircle(GuiGraphicsExtractor graphics, float x0, float y0, float diameter,
                                   int centerColor, int outerColor, int segments) {
         drawEllipse(graphics, x0, y0, diameter, diameter, centerColor, outerColor, segments);
     }
 
-    public static void drawEllipse(GuiGraphics graphics, float x0, float y0, float w, float h,
+    public static void drawEllipse(GuiGraphicsExtractor graphics, float x0, float y0, float w, float h,
                                    int color, int segments) {
         drawEllipse(graphics, x0, y0, w, h, color, color, segments);
     }
 
-    public static void drawEllipse(GuiGraphics graphics, float x0, float y0, float w, float h,
+    public static void drawEllipse(GuiGraphicsExtractor graphics, float x0, float y0, float w, float h,
                                    int centerColor, int outerColor, int segments) {
-        Matrix4f pose = graphics.pose().last().pose();
-        VertexConsumer buffer = graphics.bufferSource().getBuffer(MUIRenderTypes.guiOverlayTriangleFan());
-
-        float x_2 = x0 + w / 2f, y_2 = y0 + h / 2f;
-        // start at center
-        buffer.addVertex(pose, x_2, y_2, 0.0f)
-                .setColor(Color.getRed(centerColor), Color.getGreen(centerColor), Color.getBlue(centerColor),
-                        Color.getAlpha(centerColor));
-        int a = Color.getAlpha(outerColor), r = Color.getRed(outerColor), g = Color.getGreen(outerColor),
-                b = Color.getBlue(outerColor);
-        float incr = TWO_PI / segments;
-        for (int i = 0; i <= segments; i++) {
-            float angle = incr * i;
-            float x = Mth.sin(angle) * (w / 2) + x_2;
-            float y = Mth.cos(angle) * (h / 2) + y_2;
-            buffer.addVertex(x, y, 0.0f).setColor(r, g, b, a);
-        }
-        RenderSystem.disableBlend();
+        submitColored(graphics, MuiPipelines.GUI_TRIANGLE_FAN, x0, y0, x0 + w, y0 + h, (buffer, pose) -> {
+            float cx = x0 + w / 2f, cy = y0 + h / 2f;
+            vertex(buffer, pose, cx, cy).setColor(centerColor);
+            float incr = TWO_PI / segments;
+            for (int i = 0; i <= segments; i++) {
+                float angle = incr * i;
+                vertex(buffer, pose, Mth.sin(angle) * (w / 2) + cx, Mth.cos(angle) * (h / 2) + cy)
+                        .setColor(outerColor);
+            }
+        });
     }
 
-    public static void drawRoundedRect(GuiGraphics graphics, float x0, float y0, float w, float h, int color,
+    public static void drawRoundedRect(GuiGraphicsExtractor graphics, float x0, float y0, float w, float h, int color,
                                        int cornerRadius, int segments) {
         drawRoundedRect(graphics, x0, y0, w, h, color, color, color, color, cornerRadius, segments);
     }
 
-    public static void drawVerticalGradientRoundedRect(GuiGraphics graphics, float x0, float y0, float w, float h,
-                                                       int colorTop, int colorBottom, int cornerRadius, int segments) {
+    public static void drawVerticalGradientRoundedRect(GuiGraphicsExtractor graphics, float x0, float y0, float w,
+                                                       float h, int colorTop, int colorBottom, int cornerRadius,
+                                                       int segments) {
         drawRoundedRect(graphics, x0, y0, w, h, colorTop, colorTop, colorBottom, colorBottom, cornerRadius, segments);
     }
 
-    public static void drawHorizontalGradientRoundedRect(GuiGraphics graphics, float x0, float y0, float w, float h,
-                                                         int colorLeft, int colorRight, int cornerRadius,
+    public static void drawHorizontalGradientRoundedRect(GuiGraphicsExtractor graphics, float x0, float y0, float w,
+                                                         float h, int colorLeft, int colorRight, int cornerRadius,
                                                          int segments) {
         drawRoundedRect(graphics, x0, y0, w, h, colorLeft, colorRight, colorLeft, colorRight, cornerRadius, segments);
     }
 
-    public static void drawRoundedRect(GuiGraphics graphics, float x0, float y0, float w, float h,
+    public static void drawRoundedRect(GuiGraphicsExtractor graphics, float x0, float y0, float w, float h,
                                        int colorTL, int colorTR, int colorBL, int colorBR,
                                        int cornerRadius, int segments) {
-        Matrix4f pose = graphics.pose().last().pose();
-        VertexConsumer buffer = graphics.bufferSource().getBuffer(MUIRenderTypes.guiOverlayTriangleFan());
-
         float x1 = x0 + w, y1 = y0 + h;
-        int color = Color.average(colorBL, colorBR, colorTR, colorTL);
-        // start at center
-        buffer.addVertex(pose, x0 + w / 2f, y0 + h / 2f, 0.0f).setColor(color);
-        // left side
-        buffer.addVertex(pose, x0, y0 + cornerRadius, 0.0f).setColor(colorTL);
-        buffer.addVertex(pose, x0, y1 - cornerRadius, 0.0f)
-                .setColor(colorBL);
-        // bottom left corner
-        for (int i = 1; i <= segments; i++) {
-            float x = x0 + cornerRadius - Mth.cos(HALF_PI / segments * i) * cornerRadius;
-            float y = y1 - cornerRadius + Mth.sin(HALF_PI / segments * i) * cornerRadius;
-            buffer.addVertex(x, y, 0.0f).setColor(colorBL);
-        }
-        // bottom side
-        buffer.addVertex(pose, x1 - cornerRadius, y1, 0.0f).setColor(colorBR);
-        // bottom right corner
-        for (int i = 1; i <= segments; i++) {
-            float x = x1 - cornerRadius + Mth.sin(HALF_PI / segments * i) * cornerRadius;
-            float y = y1 - cornerRadius + Mth.cos(HALF_PI / segments * i) * cornerRadius;
-            buffer.addVertex(pose, x, y, 0.0f).setColor(colorBR);
-        }
-        // right side
-        buffer.addVertex(pose, x1, y0 + cornerRadius, 0.0f).setColor(colorTR);
-        // top right corner
-        for (int i = 1; i <= segments; i++) {
-            float x = x1 - cornerRadius + Mth.cos(HALF_PI / segments * i) * cornerRadius;
-            float y = y0 + cornerRadius - Mth.sin(HALF_PI / segments * i) * cornerRadius;
-            buffer.addVertex(pose, x, y, 0.0f).setColor(colorTR);
-        }
-        // top side
-        buffer.addVertex(pose, x0 + cornerRadius, y0, 0.0f).setColor(colorTL);
-        // top left corner
-        for (int i = 1; i <= segments; i++) {
-            float x = x0 + cornerRadius - Mth.sin(HALF_PI / segments * i) * cornerRadius;
-            float y = y0 + cornerRadius - Mth.cos(HALF_PI / segments * i) * cornerRadius;
-            buffer.addVertex(pose, x, y, 0.0f).setColor(colorTL);
-        }
-        buffer.addVertex(pose, x0, y0 + cornerRadius, 0.0f).setColor(colorTL);
+        int center = Color.average(colorBL, colorBR, colorTR, colorTL);
+        float step = HALF_PI / segments;
+        submitColored(graphics, MuiPipelines.GUI_TRIANGLE_FAN, x0, y0, x1, y1, (buffer, pose) -> {
+            vertex(buffer, pose, x0 + w / 2f, y0 + h / 2f).setColor(center);
+            // left side
+            vertex(buffer, pose, x0, y0 + cornerRadius).setColor(colorTL);
+            vertex(buffer, pose, x0, y1 - cornerRadius).setColor(colorBL);
+            // bottom left corner
+            for (int i = 1; i <= segments; i++) {
+                vertex(buffer, pose, x0 + cornerRadius - Mth.cos(step * i) * cornerRadius,
+                        y1 - cornerRadius + Mth.sin(step * i) * cornerRadius).setColor(colorBL);
+            }
+            // bottom side
+            vertex(buffer, pose, x1 - cornerRadius, y1).setColor(colorBR);
+            // bottom right corner
+            for (int i = 1; i <= segments; i++) {
+                vertex(buffer, pose, x1 - cornerRadius + Mth.sin(step * i) * cornerRadius,
+                        y1 - cornerRadius + Mth.cos(step * i) * cornerRadius).setColor(colorBR);
+            }
+            // right side
+            vertex(buffer, pose, x1, y0 + cornerRadius).setColor(colorTR);
+            // top right corner
+            for (int i = 1; i <= segments; i++) {
+                vertex(buffer, pose, x1 - cornerRadius + Mth.cos(step * i) * cornerRadius,
+                        y0 + cornerRadius - Mth.sin(step * i) * cornerRadius).setColor(colorTR);
+            }
+            // top side
+            vertex(buffer, pose, x0 + cornerRadius, y0).setColor(colorTL);
+            // top left corner
+            for (int i = 1; i <= segments; i++) {
+                vertex(buffer, pose, x0 + cornerRadius - Mth.sin(step * i) * cornerRadius,
+                        y0 + cornerRadius - Mth.cos(step * i) * cornerRadius).setColor(colorTL);
+            }
+            vertex(buffer, pose, x0, y0 + cornerRadius).setColor(colorTL);
+        });
     }
 
+    /* ------------------------------------------------------------------ */
+    /* Textures */
+    /* ------------------------------------------------------------------ */
+
     /**
-     * Set up the texture as a sampler differently depending on if it's part of the GUI atlas or not.
-     * <p>
-     * If the texture is part of the GUI atlas, the atlas will be used for drawing and the UV coordinates will be scaled
-     * to the atlas texture.<br>
-     * If it's not part of the GUI atlas, nothing special is done.
+     * Resolves a texture for drawing. If the texture is part of the ModularUI GUI atlas, the atlas becomes the
+     * current texture and the UV coordinates are scaled to the atlas. Otherwise the texture itself becomes the current
+     * texture and the coordinates are returned unchanged.
      *
      * @param location the texture <i>file's</i> location, e.g. {@code "modularui:textures/gui/slot/item.png"}
-     * @param u0       u0 UV coordinate
-     * @param v0       v0 UV coordinate
-     * @param u1       u1 UV coordinate
-     * @param v1       v1 UV coordinate
-     * @return If texture is in the GUI atlas, rescaled UV coordinates {@code u0, v0, u1, v1}.<br>
-     *         If not, the same coordinates that were passed in.
      */
-    public static RectangleF setupTexture(ResourceLocation location, float u0, float v0, float u1, float v1) {
-        TextureAtlasSprite sprite = Minecraft.getInstance().getGuiSprites()
-                .getSprite(GUI_TEXTURE_ID_CONVERTER.fileToId(location));
-
-        // check if the atlas doesn't have this sprite, default to using the resloc as is if so
-        if (!sprite.contents().name().equals(MissingTextureAtlasSprite.getLocation())) {
-            RenderSystem.setShaderTexture(0, sprite.atlasLocation());
-
+    public static RectangleF setupTexture(Identifier location, float u0, float v0, float u1, float v1) {
+        TextureAtlasSprite sprite = GuiSpriteManager.getSprite(GUI_TEXTURE_ID_CONVERTER.fileToId(location));
+        if (sprite != null) {
+            setTexture(sprite.atlasLocation());
             return new RectangleF(sprite.getU(u0), sprite.getV(v0), sprite.getU(u1), sprite.getV(v1));
-        } else {
-            RenderSystem.setShaderTexture(0, location);
-            return new RectangleF(u0, v0, u1, v1);
         }
+        setTexture(location);
+        return new RectangleF(u0, v0, u1, v1);
     }
 
-    public static boolean isGuiAtlasSprite(ResourceLocation location) {
-        location = GUI_TEXTURE_ID_CONVERTER.fileToId(location);
-        return GuiSpriteManager.getInstance().getSprite(location).atlasLocation() !=
-                MissingTextureAtlasSprite.getLocation();
+    public static boolean isGuiAtlasSprite(Identifier location) {
+        return GuiSpriteManager.getSprite(GUI_TEXTURE_ID_CONVERTER.fileToId(location)) != null;
     }
 
-    public static void drawTexture(Matrix4f pose, ResourceLocation location, float x, float y, float w, float h,
-                                   int u, int v, int textureWidth, int textureHeight) {
-        if (!isGuiAtlasSprite(location)) {
-            RenderSystem.setShaderTexture(0, location);
-            drawTexture(pose, x, y, u, v, w, h, textureWidth, textureHeight);
-            return;
-        }
-
+    public static void drawTexture(GuiGraphicsExtractor graphics, Identifier location, float x, float y, float w,
+                                   float h, int u, int v, int textureWidth, int textureHeight) {
         float tw = 1F / textureWidth;
         float th = 1F / textureHeight;
-        RectangleF newUvs = setupTexture(location, u * tw, v * th, (u + w) * tw, (v + h) * th);
-
-        drawTexture(pose, x, y, x + w, y + h, newUvs.u0(), newUvs.v0(), newUvs.u1(), newUvs.v1());
+        RectangleF uv = setupTexture(location, u * tw, v * th, (u + w) * tw, (v + h) * th);
+        drawTexture(graphics, x, y, x + w, y + h, uv.u0(), uv.v0(), uv.u1(), uv.v1());
     }
 
-    public static void drawTexture(Matrix4f pose, float x, float y, int u, int v, float w, float h,
+    /**
+     * Draws the current texture with given UV, dimensions and custom texture size.
+     */
+    public static void drawTexture(GuiGraphicsExtractor graphics, float x, float y, int u, int v, float w, float h,
                                    int textureW, int textureH) {
-        drawTexture(pose, x, y, u, v, w, h, textureW, textureH, 0);
+        float tw = 1F / textureW;
+        float th = 1F / textureH;
+        drawTexture(graphics, x, y, x + w, y + h, u * tw, v * th, (u + w) * tw, (v + h) * th);
     }
 
     /**
-     * Draw a textured quad with given UV, dimensions and custom texture size
+     * Draws the current texture with given UV, dimensions and custom texture size. The UV end point is given
+     * separately from the drawn size.
      */
-    public static void drawTexture(Matrix4f pose, float x, float y, int u, int v, float w, float h,
-                                   int textureW, int textureH, float z) {
-        Tesselator tesselator = Tesselator.getInstance();
-        BufferBuilder buffer = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        drawTexture(pose, buffer, x, y, u, v, w, h, textureW, textureH, z);
-        BufferUploader.drawWithShader(buffer.buildOrThrow());
-    }
-
-    public static void drawTexture(Matrix4f pose, VertexConsumer buffer, float x, float y, int u, int v,
-                                   float w, float h, int textureW, int textureH, float z) {
-        float tw = 1F / textureW;
-        float th = 1F / textureH;
-
-        buffer.addVertex(pose, x, y + h, z).setUv(u * tw, (v + h) * th);
-        buffer.addVertex(pose, x + w, y + h, z).setUv((u + w) * tw, (v + h) * th);
-        buffer.addVertex(pose, x + w, y, z).setUv((u + w) * tw, v * th);
-        buffer.addVertex(pose, x, y, z).setUv(u * tw, v * th);
-    }
-
-    public static void drawTexture(Matrix4f pose, float x, float y, int u, int v, float w, float h,
+    public static void drawTexture(GuiGraphicsExtractor graphics, float x, float y, int u, int v, float w, float h,
                                    int textureW, int textureH, int tu, int tv) {
-        drawTexture(pose, x, y, u, v, w, h, textureW, textureH, tu, tv, 0);
+        float tw = 1F / textureW;
+        float th = 1F / textureH;
+        drawTexture(graphics, x, y, x + w, y + h, u * tw, v * th, tu * tw, tv * th);
+    }
+
+    public static void drawTexture(GuiGraphicsExtractor graphics, Identifier location, float x0, float y0, float x1,
+                                   float y1, float u0, float v0, float u1, float v1) {
+        RectangleF uv = setupTexture(location, u0, v0, u1, v1);
+        drawTexture(graphics, x0, y0, x1, y1, uv.u0(), uv.v0(), uv.u1(), uv.v1());
     }
 
     /**
-     * Draw a textured quad with given UV, dimensions and custom texture size
+     * Draws the current texture between the given corners and UV coordinates.
      */
-    public static void drawTexture(Matrix4f pose, float x, float y, int u, int v, float w, float h,
-                                   int textureW, int textureH, int tu, int tv, float z) {
-        Tesselator tesselator = Tesselator.getInstance();
-        BufferBuilder buffer = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        drawTexture(pose, buffer, x, y, u, v, w, h, textureW, textureH, tu, tv, z);
-        BufferUploader.drawWithShader(buffer.buildOrThrow());
-    }
-
-    public static void drawTexture(Matrix4f pose, VertexConsumer buffer, float x, float y, int u, int v,
-                                   float w, float h, int textureW, int textureH, int tu, int tv, float z) {
-        float tw = 1F / textureW;
-        float th = 1F / textureH;
-
-        buffer.addVertex(pose, x, y + h, z).setUv(u * tw, tv * th);
-        buffer.addVertex(pose, x + w, y + h, z).setUv(tu * tw, tv * th);
-        buffer.addVertex(pose, x + w, y, z).setUv(tu * tw, v * th);
-        buffer.addVertex(pose, x, y, z).setUv(u * tw, v * th);
-    }
-
-    public static void drawTexture(Matrix4f pose, ResourceLocation location, float x0, float y0, float x1, float y1,
+    public static void drawTexture(GuiGraphicsExtractor graphics, float x0, float y0, float x1, float y1,
                                    float u0, float v0, float u1, float v1) {
-        drawTexture(pose, location, x0, y0, x1, y1, u0, v0, u1, v1, false);
+        int color = shaderColor;
+        submit(graphics, RenderPipelines.GUI_TEXTURED, textureSetup(currentTexture), x0, y0, x1, y1,
+                (buffer, pose) -> drawTextureRaw(buffer, pose, x0, y0, x1, y1, u0, v0, u1, v1, color));
     }
 
-    public static void drawTexture(Matrix4f pose, ResourceLocation location, float x0, float y0, float x1, float y1,
-                                   float u0, float v0, float u1, float v1, boolean withBlend) {
-        RectangleF newUvs = setupTexture(location, u0, v0, u1, v1);
-
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        if (withBlend) {
-            RenderSystem.enableBlend();
-        } else {
-            RenderSystem.disableBlend();
-        }
-        drawTexture(pose, x0, y0, x1, y1, newUvs.u0(), newUvs.v0(), newUvs.u1(), newUvs.v1(), 0);
+    public static void drawTextureRaw(VertexConsumer buffer, Matrix3x2f pose, float x0, float y0, float x1, float y1,
+                                      float u0, float v0, float u1, float v1, int color) {
+        vertex(buffer, pose, x0, y0).setUv(u0, v0).setColor(color);
+        vertex(buffer, pose, x0, y1).setUv(u0, v1).setColor(color);
+        vertex(buffer, pose, x1, y1).setUv(u1, v1).setColor(color);
+        vertex(buffer, pose, x1, y0).setUv(u1, v0).setColor(color);
     }
 
-    public static void drawTexture(Matrix4f pose, float x0, float y0, float x1, float y1,
-                                   float u0, float v0, float u1, float v1) {
-        drawTexture(pose, x0, y0, x1, y1, u0, v0, u1, v1, 0);
-    }
-
-    public static void drawTexture(Matrix4f pose, float x0, float y0, float x1, float y1,
-                                   float u0, float v0, float u1, float v1, float z) {
-        RenderSystem.disableDepthTest();
-        Tesselator tesselator = Tesselator.getInstance();
-        BufferBuilder buffer = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        drawTexture(pose, buffer, x0, y0, x1, y1, u0, v0, u1, v1, z);
-        BufferUploader.drawWithShader(buffer.buildOrThrow());
-    }
-
-    public static void drawTexture(Matrix4f pose, VertexConsumer buffer, float x0, float y0, float x1, float y1,
-                                   float u0, float v0, float u1, float v1, float z) {
-        buffer.addVertex(pose, x0, y1, z).setUv(u0, v1);
-        buffer.addVertex(pose, x1, y1, z).setUv(u1, v1);
-        buffer.addVertex(pose, x1, y0, z).setUv(u1, v0);
-        buffer.addVertex(pose, x0, y0, z).setUv(u0, v0);
-    }
-
-    public static void drawTiledTexture(Matrix4f pose, ResourceLocation location, float x, float y, float w, float h,
-                                        int u, int v, int tileWidth, int tileHeight, int textureWidth,
-                                        int textureHeight, float z) {
-        if (!isGuiAtlasSprite(location)) {
-            RenderSystem.setShaderTexture(0, location);
-            drawTiledTexture(pose, x, y, w, h, u, v, tileWidth, tileHeight, textureWidth, textureHeight, z);
-            return;
-        }
-
+    public static void drawTiledTexture(GuiGraphicsExtractor graphics, Identifier location, float x, float y, float w,
+                                        float h, int u, int v, int tileWidth, int tileHeight, int textureWidth,
+                                        int textureHeight) {
         float wRatio = 1f / textureWidth;
         float hRatio = 1f / textureHeight;
-        RectangleF newUvs = setupTexture(location, u * wRatio, v * hRatio, (u + w) * wRatio, (v + h) * hRatio);
-
-        drawTiledTexture(pose, x, y, x + w, y + h, newUvs.u0(), newUvs.v0(),
-                newUvs.u1(), newUvs.v1(), tileWidth, tileHeight, z);
+        RectangleF uv = setupTexture(location, u * wRatio, v * hRatio, (u + tileWidth) * wRatio,
+                (v + tileHeight) * hRatio);
+        drawTiledTexture(graphics, x, y, w, h, uv.u0(), uv.v0(), uv.u1(), uv.v1(), tileWidth, tileHeight);
     }
 
-    public static void drawTiledTexture(Matrix4f pose, float x, float y, float w, float h,
-                                        int u, int v, int tileW, int tileH, int tw, int th, float z) {
-        int countX = (((int) w - 1) / tileW) + 1;
-        int countY = (((int) h - 1) / tileH) + 1;
-        float fillerX = w - (countX - 1) * tileW;
-        float fillerY = h - (countY - 1) * tileH;
-
-        RenderSystem.disableDepthTest();
-        Tesselator tesselator = Tesselator.getInstance();
-        BufferBuilder buffer = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-
-        for (int i = 0, c = countX * countY; i < c; i++) {
-            int ix = i % countX;
-            int iy = i / countX;
-            float xx = x + ix * tileW;
-            float yy = y + iy * tileH;
-            float xw = ix == countX - 1 ? fillerX : tileW;
-            float yh = iy == countY - 1 ? fillerY : tileH;
-
-            drawTexture(pose, buffer, xx, yy, u, v, xw, yh, tw, th, z);
-        }
-
-        BufferUploader.drawWithShader(buffer.buildOrThrow());
+    public static void drawTiledTexture(GuiGraphicsExtractor graphics, Identifier location, float x, float y, float w,
+                                        float h, float u0, float v0, float u1, float v1,
+                                        int tileWidth, int tileHeight) {
+        RectangleF uv = setupTexture(location, u0, v0, u1, v1);
+        drawTiledTexture(graphics, x, y, w, h, uv.u0(), uv.v0(), uv.u1(), uv.v1(), tileWidth, tileHeight);
     }
 
-    public static void drawTiledTexture(Matrix4f pose, ResourceLocation location, float x, float y, float w, float h,
+    /**
+     * Tiles the region {@code u0, v0, u1, v1} of the current texture over the area. Partial tiles at the right and
+     * bottom edges are cut, not scaled.
+     */
+    public static void drawTiledTexture(GuiGraphicsExtractor graphics, float x, float y, float w, float h,
                                         float u0, float v0, float u1, float v1,
-                                        int textureWidth, int textureHeight, float z) {
-        RenderSystem.enableBlend();
-
-        RectangleF newUvs = setupTexture(location, u0, v0, u1, v1);
-
-        drawTiledTexture(pose, x, y, w, h, newUvs.u0(), newUvs.v0(), newUvs.u1(), newUvs.v1(), textureWidth,
-                textureHeight, z);
-        RenderSystem.disableBlend();
-    }
-
-    public static void drawTiledTexture(Matrix4f pose, float x, float y, float w, float h,
-                                        float u0, float v0, float u1, float v1,
-                                        int tileWidth, int tileHeight, float z) {
+                                        int tileWidth, int tileHeight) {
         int countX = (((int) w - 1) / tileWidth) + 1;
         int countY = (((int) h - 1) / tileHeight) + 1;
         float fillerX = w - (countX - 1) * tileWidth;
         float fillerY = h - (countY - 1) * tileHeight;
         float fillerU = u0 + (u1 - u0) * fillerX / tileWidth;
         float fillerV = v0 + (v1 - v0) * fillerY / tileHeight;
+        int color = shaderColor;
 
-        RenderSystem.disableDepthTest();
-        Tesselator tesselator = Tesselator.getInstance();
-        BufferBuilder buffer = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-
-        for (int i = 0, c = countX * countY; i < c; i++) {
-            int ix = i % countX;
-            int iy = i / countX;
-            float xx = x + ix * tileWidth;
-            float yy = y + iy * tileHeight;
-            float xw = tileWidth, yh = tileHeight, uEnd = u1, vEnd = v1;
-            if (ix == countX - 1) {
-                xw = fillerX;
-                uEnd = fillerU;
-            }
-            if (iy == countY - 1) {
-                yh = fillerY;
-                vEnd = fillerV;
-            }
-
-            drawTexture(pose, buffer, xx, yy, xx + xw, yy + yh, u0, v0, uEnd, vEnd, z);
-        }
-
-        BufferUploader.drawWithShader(buffer.buildOrThrow());
+        submit(graphics, RenderPipelines.GUI_TEXTURED, textureSetup(currentTexture), x, y, x + w, y + h,
+                (buffer, pose) -> {
+                    for (int i = 0, c = countX * countY; i < c; i++) {
+                        int ix = i % countX;
+                        int iy = i / countX;
+                        float xx = x + ix * tileWidth;
+                        float yy = y + iy * tileHeight;
+                        float xw = tileWidth, yh = tileHeight, uEnd = u1, vEnd = v1;
+                        if (ix == countX - 1) {
+                            xw = fillerX;
+                            uEnd = fillerU;
+                        }
+                        if (iy == countY - 1) {
+                            yh = fillerY;
+                            vEnd = fillerV;
+                        }
+                        drawTextureRaw(buffer, pose, xx, yy, xx + xw, yy + yh, u0, v0, uEnd, vEnd, color);
+                    }
+                });
     }
 
-    /**
-     * Draws an entity. Note that this does NOT do any necessary setup for rendering the entity. Please see
-     * {@link #drawEntity(GuiGraphics, Entity, float, float, float, float, float, BiConsumer, BiConsumer)} for a full
-     * draw method.
-     *
-     * @param graphics the current {@link GuiGraphics} instance.
-     * @param entity   entity to draw.
-     * @see #drawEntity(GuiGraphics, Entity, float, float, float, float, float, BiConsumer, BiConsumer)
-     */
-    public static void drawEntityRaw(GuiGraphics graphics, Entity entity) {
-        EntityRenderDispatcher entityRenderer = Minecraft.getInstance().getEntityRenderDispatcher();
-        entityRenderer.setRenderShadow(false);
-
-        RenderSystem.runAsFancy(() -> {
-            entityRenderer.render(entity, 0.0d, 0.0d, 0.0d, 0.0f, 1.0f,
-                    graphics.pose(), graphics.bufferSource(), LightTexture.FULL_BRIGHT);
-        });
-        graphics.flush();
-        entityRenderer.setRenderShadow(true);
+    public static void drawSprite(GuiGraphicsExtractor graphics, TextureAtlasSprite sprite, float x0, float y0,
+                                  float w, float h) {
+        setTexture(sprite.atlasLocation());
+        drawTexture(graphics, x0, y0, x0 + w, y0 + h, sprite.getU0(), sprite.getV0(), sprite.getU1(), sprite.getV1());
     }
 
+    public static void drawTiledSprite(GuiGraphicsExtractor graphics, TextureAtlasSprite sprite, float x0, float y0,
+                                       float w, float h) {
+        setTexture(sprite.atlasLocation());
+        drawTiledTexture(graphics, x0, y0, w, h, sprite.getU0(), sprite.getV0(), sprite.getU1(), sprite.getV1(),
+                sprite.contents().width(), sprite.contents().height());
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Entities, items and fluids */
+    /* ------------------------------------------------------------------ */
+
     /**
-     * A simple method to a draw an entity in a GUI. Using the consumers is not always ideal to modify and restore
-     * entity state. In those cases just copy and paste this method and put your code where the consumers would be
-     * called. The entity will be scaled so that it fits right in the given size when untransformed (default). When
-     * transforming during pre draw, you may need to manually correct the scale and offset.
+     * Draws an entity in the given area. Minecraft 26.1 renders GUI entities into a separate texture, so the
+     * entity is drawn upright in the screen-space rectangle that contains the area after the current pose. The
+     * consumers run before the entity's render state is extracted, so changes to the entity apply. Changes to the
+     * graphics pose do not affect the entity.
      *
-     * @param graphics the current {@link GuiGraphics} instance.
+     * @param graphics the current {@link GuiGraphicsExtractor} instance.
      * @param entity   entity to draw
      * @param x        x pos
      * @param y        y pos
      * @param w        the width of the area where the entity should be drawn
      * @param h        the height of the area where the entity should be drawn
-     * @param z        the z layer ({@link GuiContext#getCurrentDrawingZ()} if drawn in a MUI screen)
-     * @param preDraw  a function to call before rendering. Transform or modify the entity here.
-     * @param postDraw a function to call after rendering. Restore old entity state here if needed.
+     * @param z        unused; kept for API compatibility
+     * @param preDraw  a function to call before extracting the entity. Modify the entity here.
+     * @param postDraw a function to call after extracting the entity. Restore old entity state here if needed.
      * @param <T>      type of the entity to render
      */
-    public static <T extends Entity> void drawEntity(GuiGraphics graphics, T entity,
+    public static <T extends Entity> void drawEntity(GuiGraphicsExtractor graphics, T entity,
                                                      float x, float y, float w, float h, float z,
-                                                     @Nullable BiConsumer<GuiGraphics, T> preDraw,
-                                                     @Nullable BiConsumer<GuiGraphics, T> postDraw) {
-        graphics.pose().pushPose();
-        setupDrawEntity(graphics, entity, x, y, w, h, z);
-        if (preDraw != null) preDraw.accept(graphics, entity);
-        drawEntityRaw(graphics, entity);
-        if (postDraw != null) postDraw.accept(graphics, entity);
-        endDrawEntity();
-        graphics.pose().popPose();
+                                                     @Nullable BiConsumer<GuiGraphicsExtractor, T> preDraw,
+                                                     @Nullable BiConsumer<GuiGraphicsExtractor, T> postDraw) {
+        drawEntityLookingAtAngle(graphics, entity, x, y, w, h, z, 0, 0, preDraw, postDraw);
     }
 
     /**
      * Draws an entity which looks in the direction of the mouse like the player render in the player inventory does.
-     * The code was copied from
-     * {@link net.minecraft.client.gui.screens.inventory.InventoryScreen#renderEntityInInventoryFollowsMouse
-     * InventoryScreen.renderEntityInInventoryFollowsMouse}.
-     *
-     * @param graphics the current {@link GuiGraphics} instance.
-     * @param entity   entity to draw
-     * @param x        x pos
-     * @param y        y pos
-     * @param w        the width of the area where the entity should be drawn
-     * @param h        the height of the area where the entity should be drawn
-     * @param z        the z layer ({@link GuiContext#getCurrentDrawingZ()} if drawn in a MUI screen)
-     * @param mouseX   current x pos of the mouse
-     * @param mouseY   current y pos of the mouse
      */
-    public static <T extends Entity> void drawEntityLookingAtMouse(GuiGraphics graphics, T entity,
+    public static <T extends Entity> void drawEntityLookingAtMouse(GuiGraphicsExtractor graphics, T entity,
                                                                    float x, float y, float w, float h, float z,
                                                                    int mouseX, int mouseY,
-                                                                   @Nullable BiConsumer<GuiGraphics, T> preDraw,
-                                                                   @Nullable BiConsumer<GuiGraphics, T> postDraw) {
-        float xAngle = (float) Math.atan((x + w / 2 - mouseX) / h);
-        float yAngle = (float) Math.atan((y + h / 2 - mouseY) / h);
+                                                                   @Nullable BiConsumer<GuiGraphicsExtractor, T> preDraw,
+                                                                   @Nullable BiConsumer<GuiGraphicsExtractor, T> postDraw) {
+        float xAngle = (float) Math.atan((x + w / 2 - mouseX) / 40.0F);
+        float yAngle = (float) Math.atan((y + h / 2 - mouseY) / 40.0F);
         drawEntityLookingAtAngle(graphics, entity, x, y, w, h, z, xAngle, yAngle, preDraw, postDraw);
     }
 
     /**
-     * Draws an entity which looks toward a specific angle.
-     * The code was copied from
-     * {@link net.minecraft.client.gui.screens.inventory.InventoryScreen#renderEntityInInventoryFollowsAngle
-     * InventoryScreen.renderEntityInInventoryFollowsAngle}.
-     *
-     * @param graphics the current {@link GuiGraphics} instance.
-     * @param entity   entity to draw
-     * @param x        x pos
-     * @param y        y pos
-     * @param w        the width of the area where the entity should be drawn
-     * @param h        the height of the area where the entity should be drawn
-     * @param z        the z layer ({@link GuiContext#getCurrentDrawingZ()} if drawn in a MUI screen)
-     * @param xAngle   the x angle to look toward
-     * @param yAngle   the y angle to look toward
+     * Draws an entity which looks toward a specific angle. Based on
+     * {@link net.minecraft.client.gui.screens.inventory.InventoryScreen#renderEntityInInventoryFollowsAngle}.
      */
-    public static <T extends Entity> void drawEntityLookingAtAngle(GuiGraphics graphics, T entity,
+    public static <T extends Entity> void drawEntityLookingAtAngle(GuiGraphicsExtractor graphics, T entity,
                                                                    float x, float y, float w, float h, float z,
                                                                    float xAngle, float yAngle,
-                                                                   @Nullable BiConsumer<GuiGraphics, T> preDraw,
-                                                                   @Nullable BiConsumer<GuiGraphics, T> postDraw) {
-        graphics.pose().pushPose();
-        setupDrawEntity(graphics, entity, x, y, w, h, z);
-
-        // pre draw
-        float oldYRot = entity.getYRot();
-        float oldYRotO = entity.yRotO;
-        float oldXRot = entity.getXRot();
-        float oldXRotO = entity.xRotO;
-        float oldYBodyRot = 0.0f;
-        float oldYBodyRotO = 0.0f;
-        float oldYHeadRotO = 0.0f;
-        float oldYHeadRot = 0.0f;
-
-        entity.setYRot(entity.yRotO = 180.0f + xAngle * 40.0f);
-        entity.setXRot(entity.xRotO = -yAngle * 20.0f);
-        // made this method more generic by only updating these if the entity is a LivingEntity
-        if (entity instanceof LivingEntity livingEntity) {
-            oldYBodyRot = livingEntity.yBodyRot;
-            oldYBodyRotO = livingEntity.yBodyRotO;
-            oldYHeadRotO = livingEntity.yHeadRotO;
-            oldYHeadRot = livingEntity.yHeadRot;
-
-            livingEntity.yBodyRot = 180.0f + xAngle * 20.0f;
-            livingEntity.yHeadRot = entity.getYRot();
-            livingEntity.yBodyRotO = livingEntity.yBodyRot;
-            livingEntity.yHeadRotO = livingEntity.yHeadRot;
-        }
-
-        // skip rotating the render by 180° on the Z axis here, because we always do that in setupDrawEntity
-        Quaternionf cameraRot = new Quaternionf().rotateX(yAngle * 20.0f * Mth.DEG_TO_RAD);
-        graphics.pose().mulPose(cameraRot);
-        // set the camera orientation (vanilla also does this)
-        cameraRot.conjugate();
-        Minecraft.getInstance().getEntityRenderDispatcher().overrideCameraOrientation(cameraRot);
-
+                                                                   @Nullable BiConsumer<GuiGraphicsExtractor, T> preDraw,
+                                                                   @Nullable BiConsumer<GuiGraphicsExtractor, T> postDraw) {
         if (preDraw != null) preDraw.accept(graphics, entity);
-        drawEntityRaw(graphics, entity);
+        EntityRenderState renderState = extractEntityRenderState(entity);
         if (postDraw != null) postDraw.accept(graphics, entity);
 
-        // post draw
-        entity.setYRot(oldYRot);
-        entity.yRotO = oldYRotO;
-        entity.setXRot(oldXRot);
-        entity.xRotO = oldXRotO;
-        if (entity instanceof LivingEntity livingEntity) {
-            livingEntity.yBodyRot = oldYBodyRot;
-            livingEntity.yBodyRotO = oldYBodyRotO;
-            livingEntity.yHeadRotO = oldYHeadRotO;
-            livingEntity.yHeadRot = oldYHeadRot;
+        Quaternionf xRotation = new Quaternionf().rotateX(yAngle * 20.0F * Mth.DEG_TO_RAD);
+        Quaternionf rotation = new Quaternionf().rotateZ(Mth.PI).mul(xRotation);
+        if (renderState instanceof LivingEntityRenderState living) {
+            living.bodyRot = 180.0F + xAngle * 20.0F;
+            living.yRot = xAngle * 20.0F;
+            living.xRot = living.pose != Pose.FALL_FLYING ? -yAngle * 20.0F : 0.0F;
+            living.boundingBoxWidth = living.boundingBoxWidth / living.scale;
+            living.boundingBoxHeight = living.boundingBoxHeight / living.scale;
+            living.scale = 1.0F;
         }
 
-        endDrawEntity();
-        graphics.pose().popPose();
+        ScreenRectangle area = new ScreenRectangle(Mth.floor(x), Mth.floor(y), Mth.ceil(w), Mth.ceil(h))
+                .transformMaxBounds(graphics.pose());
+        float bbWidth = Math.max(renderState.boundingBoxWidth, 0.01f);
+        float bbHeight = Math.max(renderState.boundingBoxHeight, 0.01f);
+        float scale = Math.min(area.width() / bbWidth, area.height() / bbHeight);
+        Vector3f translation = new Vector3f(0.0F, bbHeight / 2.0F, 0.0F);
+        graphics.entity(renderState, scale, translation, rotation, xRotation,
+                area.left(), area.top(), area.right(), area.bottom());
+    }
+
+    public static EntityRenderState extractEntityRenderState(Entity entity) {
+        EntityRenderDispatcher dispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
+        EntityRenderer<? super Entity, ?> renderer = dispatcher.getRenderer(entity);
+        EntityRenderState renderState = renderer.createRenderState(entity, 1.0F);
+        renderState.shadowPieces.clear();
+        renderState.outlineColor = 0;
+        return renderState;
     }
 
     /**
-     * Sets up the gl state for rendering an entity. The entity will be scaled so that it fits right in the given size
-     * when untransformed.
-     *
-     * @param graphics the current {@link GuiGraphics} instance.
-     * @param entity   entity to set up drawing for
-     * @param x        x pos
-     * @param y        y pos
-     * @param w        the width of the area where the entity should be drawn
-     * @param h        the height of the area where the entity should be drawn
-     * @param z        the z layer ({@link GuiContext#getCurrentDrawingZ()} if drawn in a MUI)
+     * Draws an item scaled to the given size. The z value is unused; items are layered by submission order.
      */
-    public static void setupDrawEntity(GuiGraphics graphics, Entity entity, float x, float y,
-                                       float w, float h, float z) {
-        float size;
-        float scale;
-        if (h / entity.getBbHeight() < w / entity.getBbWidth()) {
-            size = entity.getBbHeight();
-            scale = h / size;
-        } else {
-            size = entity.getBbWidth();
-            scale = w / size;
-        }
-        graphics.pose().translate(x + w / 2, y + h / 2, z + 50.0f);
-        graphics.pose().scale(scale, scale, -scale);
-        graphics.pose().translate(0, size / 2f, 0);
-        graphics.pose().mulPose(new Quaternionf().rotateZ(Mth.PI));
-
-        Lighting.setupForEntityInInventory();
-    }
-
-    public static void endDrawEntity() {
-        Lighting.setupFor3DItems();
-    }
-
-    public static void drawItem(GuiGraphics graphics, ItemStack item, int x, int y, float width, float height, int z) {
+    public static void drawItem(GuiGraphicsExtractor graphics, ItemStack item, int x, int y, float width, float height,
+                                int z) {
         if (item.isEmpty()) return;
-        graphics.pose().pushPose();
-        graphics.pose().translate(x, y, z);
-        graphics.pose().scale(width / 16f, height / 16f, 1);
-        graphics.renderItem(item, 0, 0);
-        graphics.renderItemDecorations(Minecraft.getInstance().font, item, 0, 0);
-        graphics.pose().popPose();
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y);
+        graphics.pose().scale(width / 16f, height / 16f);
+        graphics.item(item, 0, 0);
+        graphics.itemDecorations(Minecraft.getInstance().font, item, 0, 0);
+        graphics.pose().popMatrix();
     }
 
-    public static void drawFluidTexture(GuiGraphics graphics, FluidStack content,
+    public static void drawFluidTexture(GuiGraphicsExtractor graphics, FluidStack content,
                                         float x0, float y0, float width, float height, float z) {
         if (content == null || content.isEmpty()) {
             return;
         }
-        Fluid fluid = content.getFluid();
-        ResourceLocation fluidStill = IClientFluidTypeExtensions.of(fluid).getStillTexture(content);
-        TextureAtlasSprite sprite = Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
-                .apply(fluidStill);
-        int fluidColor = IClientFluidTypeExtensions.of(fluid).getTintColor(content);
-        graphics.setColor(Color.getRedF(fluidColor), Color.getGreenF(fluidColor), Color.getBlueF(fluidColor),
-                Color.getAlphaF(fluidColor));
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        drawTiledTexture(graphics.pose().last().pose(), InventoryMenu.BLOCK_ATLAS, x0, y0, width, height,
-                sprite.getU0(), sprite.getV0(),
-                sprite.getU1(), sprite.getV1(), sprite.contents().width(), sprite.contents().height(), z);
-        graphics.setColor(1f, 1f, 1f, 1f);
+        FluidModel model = Minecraft.getInstance().getModelManager().getFluidStateModelSet()
+                .get(content.getFluid().defaultFluidState());
+        TextureAtlasSprite sprite = model.stillMaterial().sprite();
+        FluidTintSource tint = model.fluidTintSource();
+        int fluidColor = tint != null ? tint.colorAsStack(content) : 0xFFFFFFFF;
+        if (ARGB.alpha(fluidColor) == 0) fluidColor = ARGB.opaque(fluidColor);
+        int oldColor = shaderColor;
+        setShaderColor(ARGB.multiply(oldColor, fluidColor));
+        drawTiledSprite(graphics, sprite, x0, y0, width, height);
+        setShaderColor(oldColor);
     }
+
+    /* ------------------------------------------------------------------ */
+    /* Text */
+    /* ------------------------------------------------------------------ */
 
     public static void drawStandardSlotAmountText(GuiContext context, int amount, String format, Area area,
                                                   float z) {
@@ -691,60 +568,70 @@ public class GuiDraw {
                                                   int x, int y, int width, int height,
                                                   Alignment alignment, float maxScale, float z) {
         if (amountText == null || amountText.isEmpty()) return;
-        // render the amount overlay
         textRenderer.setShadow(true);
         textRenderer.setScale(1f);
         textRenderer.setColor(Color.WHITE.main);
         textRenderer.setAlignment(alignment, width, height);
         textRenderer.setPos(x, y);
         textRenderer.setHardWrapOnBorder(false);
-        RenderSystem.disableDepthTest();
-        RenderSystem.disableBlend();
-        if (amountText.length() > 2 && width > 16) { // we know that numbers below 100 will always fit in standard slots
+        if (amountText.length() > 2 && width > 16) { // numbers below 100 always fit in standard slots
             // simulate and calculate scale with width
             textRenderer.setSimulate(true);
             textRenderer.draw(context.getGraphics(), amountText);
             textRenderer.setSimulate(false);
             textRenderer.setScale(Math.min(maxScale, width / textRenderer.getLastWidth()));
         }
-        context.graphicsPose().translate(0, 0, 100 + z);
+        // item decorations are drawn in a later stratum, so the amount must be as well to appear on top
+        context.getGraphics().nextStratum();
         textRenderer.draw(context.getGraphics(), amountText);
         textRenderer.setHardWrapOnBorder(true);
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableBlend();
     }
 
-    public static void drawSprite(Matrix4f pose, TextureAtlasSprite sprite, float x0, float y0, float w, float h) {
-        RenderSystem.enableBlend();
-        RenderSystem.setShaderTexture(0, sprite.atlasLocation());
-        drawTexture(pose, x0, y0, x0 + w, y0 + h, sprite.getU0(), sprite.getV0(), sprite.getU1(), sprite.getV1());
-        RenderSystem.disableBlend();
+    @OnlyIn(Dist.CLIENT)
+    public static void drawText(GuiGraphicsExtractor graphics, String text, float x, float y,
+                                float scale, int color, boolean shadow) {
+        drawText(graphics, FormattedCharSequence.forward(text, net.minecraft.network.chat.Style.EMPTY), x, y, scale,
+                color, shadow);
     }
 
-    public static void drawTiledSprite(Matrix4f pose, TextureAtlasSprite sprite, float x0, float y0, float w, float h) {
-        RenderSystem.enableBlend();
-        RenderSystem.setShaderTexture(0, sprite.atlasLocation());
-        drawTiledTexture(pose, sprite.atlasLocation(), x0, y0, x0 + w, y0 + h, sprite.getU0(), sprite.getV0(),
-                sprite.getU1(), sprite.getV1(), sprite.contents().width(), sprite.contents().height(), 0);
-        RenderSystem.disableBlend();
+    @OnlyIn(Dist.CLIENT)
+    public static void drawText(GuiGraphicsExtractor graphics, Component text, float x, float y, float scale,
+                                int color, boolean shadow) {
+        drawText(graphics, text.getVisualOrderText(), x, y, scale, color, shadow);
     }
 
-    public static void drawOutlineCenter(GuiGraphics graphics, int x, int y, int offset, int color) {
+    @OnlyIn(Dist.CLIENT)
+    public static void drawText(GuiGraphicsExtractor graphics, FormattedCharSequence text, float x, float y,
+                                float scale, int color, boolean shadow) {
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y);
+        graphics.pose().scale(scale, scale);
+        graphics.text(Minecraft.getInstance().font, text, 0, 0, color, shadow);
+        graphics.pose().popMatrix();
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* Outlines, borders and shadows */
+    /* ------------------------------------------------------------------ */
+
+    public static void drawOutlineCenter(GuiGraphicsExtractor graphics, int x, int y, int offset, int color) {
         drawOutlineCenter(graphics, x, y, offset, color, 1);
     }
 
-    public static void drawOutlineCenter(GuiGraphics graphics, int x, int y, int offset, int color, int border) {
+    public static void drawOutlineCenter(GuiGraphicsExtractor graphics, int x, int y, int offset, int color,
+                                         int border) {
         drawOutline(graphics, x - offset, y - offset, x + offset, y + offset, color, border);
     }
 
-    public static void drawOutline(GuiGraphics graphics, int left, int top, int right, int bottom, int color) {
+    public static void drawOutline(GuiGraphicsExtractor graphics, int left, int top, int right, int bottom,
+                                   int color) {
         drawOutline(graphics, left, top, right, bottom, color, 1);
     }
 
     /**
      * Draw rectangle outline with given border
      */
-    public static void drawOutline(GuiGraphics graphics, int left, int top, int right, int bottom,
+    public static void drawOutline(GuiGraphicsExtractor graphics, int left, int top, int right, int bottom,
                                    int color, int border) {
         graphics.fill(left, top, left + border, bottom, color);
         graphics.fill(right - border, top, right, bottom, color);
@@ -752,8 +639,8 @@ public class GuiDraw {
         graphics.fill(left + border, bottom - border, right - border, bottom, color);
     }
 
-    private static void drawBorderLTRB(GuiGraphics graphics, float left, float top, float right, float bottom,
-                                       float border, int color, boolean outside) {
+    private static void drawBorderLTRB(GuiGraphicsExtractor graphics, float left, float top, float right,
+                                       float bottom, float border, int color, boolean outside) {
         if (outside) {
             left -= border;
             top -= border;
@@ -761,66 +648,64 @@ public class GuiDraw {
             bottom += border;
         }
         float x0 = left, y0 = top, x1 = right, y1 = bottom, d = border;
-
-        var buffer = graphics.bufferSource().getBuffer(MUIRenderTypes.guiTriangleStrip());
-        var pose = graphics.pose().last().pose();
-        pc(buffer, pose, x0, y0, color);
-        pc(buffer, pose, x1 - d, y0 + d, color);
-        pc(buffer, pose, x1, y0, color);
-        pc(buffer, pose, x1 - d, y1 - d, color);
-        pc(buffer, pose, x1, y1, color);
-        pc(buffer, pose, x0 + d, y1 - d, color);
-        pc(buffer, pose, x0, y1, color);
-        pc(buffer, pose, x0 + d, y0 + d, color);
-        pc(buffer, pose, x0, y0, color);
-        pc(buffer, pose, x1 - d, y0 + d, color);
+        submitColored(graphics, MuiPipelines.GUI_TRIANGLE_STRIP, x0, y0, x1, y1, (buffer, pose) -> {
+            vertex(buffer, pose, x0, y0).setColor(color);
+            vertex(buffer, pose, x1 - d, y0 + d).setColor(color);
+            vertex(buffer, pose, x1, y0).setColor(color);
+            vertex(buffer, pose, x1 - d, y1 - d).setColor(color);
+            vertex(buffer, pose, x1, y1).setColor(color);
+            vertex(buffer, pose, x0 + d, y1 - d).setColor(color);
+            vertex(buffer, pose, x0, y1).setColor(color);
+            vertex(buffer, pose, x0 + d, y0 + d).setColor(color);
+            vertex(buffer, pose, x0, y0).setColor(color);
+            vertex(buffer, pose, x1 - d, y0 + d).setColor(color);
+        });
     }
 
-    public static void drawBorderOutsideLTRB(GuiGraphics graphics, float left, float top, float right, float bottom,
-                                             int color) {
+    public static void drawBorderOutsideLTRB(GuiGraphicsExtractor graphics, float left, float top, float right,
+                                             float bottom, int color) {
         drawBorderLTRB(graphics, left, top, right, bottom, 1, color, true);
     }
 
-    public static void drawBorderOutsideLTRB(GuiGraphics graphics, float left, float top, float right, float bottom,
-                                             float border, int color) {
+    public static void drawBorderOutsideLTRB(GuiGraphicsExtractor graphics, float left, float top, float right,
+                                             float bottom, float border, int color) {
         drawBorderLTRB(graphics, left, top, right, bottom, border, color, true);
     }
 
-    public static void drawBorderInsideLTRB(GuiGraphics graphics, float left, float top, float right, float bottom,
-                                            int color) {
+    public static void drawBorderInsideLTRB(GuiGraphicsExtractor graphics, float left, float top, float right,
+                                            float bottom, int color) {
         drawBorderLTRB(graphics, left, top, right, bottom, 1, color, false);
     }
 
-    public static void drawBorderInsideLTRB(GuiGraphics graphics, float left, float top, float right, float bottom,
-                                            float border, int color) {
+    public static void drawBorderInsideLTRB(GuiGraphicsExtractor graphics, float left, float top, float right,
+                                            float bottom, float border, int color) {
         drawBorderLTRB(graphics, left, top, right, bottom, border, color, false);
     }
 
-    private static void drawBorderXYWH(GuiGraphics graphics, float x, float y, float w, float h, float border,
-                                       int color, boolean outside) {
-        drawBorderLTRB(graphics, x, y, x + w, y + h, border, color, outside);
+    public static void drawBorderOutsideXYWH(GuiGraphicsExtractor graphics, float x, float y, float w, float h,
+                                             float border, int color) {
+        drawBorderLTRB(graphics, x, y, x + w, y + h, border, color, true);
     }
 
-    public static void drawBorderOutsideXYWH(GuiGraphics graphics, float x, float y, float w, float h, float border,
+    public static void drawBorderOutsideXYWH(GuiGraphicsExtractor graphics, float x, float y, float w, float h,
                                              int color) {
-        drawBorderXYWH(graphics, x, y, w, h, border, color, true);
+        drawBorderLTRB(graphics, x, y, x + w, y + h, 1, color, true);
     }
 
-    public static void drawBorderOutsideXYWH(GuiGraphics graphics, float x, float y, float w, float h, int color) {
-        drawBorderXYWH(graphics, x, y, w, h, 1, color, true);
+    public static void drawBorderInsideXYWH(GuiGraphicsExtractor graphics, float x, float y, float w, float h,
+                                            float border, int color) {
+        drawBorderLTRB(graphics, x, y, x + w, y + h, border, color, false);
     }
 
-    public static void drawBorderInsideXYWH(GuiGraphics graphics, float x, float y, float w, float h, float border,
+    public static void drawBorderInsideXYWH(GuiGraphicsExtractor graphics, float x, float y, float w, float h,
                                             int color) {
-        drawBorderXYWH(graphics, x, y, w, h, border, color, false);
+        drawBorderLTRB(graphics, x, y, x + w, y + h, 1, color, false);
     }
 
-    public static void drawBorderInsideXYWH(GuiGraphics graphics, float x, float y, float w, float h, int color) {
-        drawBorderXYWH(graphics, x, y, w, h, 1, color, false);
-    }
-
-    private static void pc(VertexConsumer buffer, Matrix4f pose, float x, float y, int c) {
-        buffer.addVertex(pose, x, y, 0).setColor(c);
+    @OnlyIn(Dist.CLIENT)
+    public static void drawBorder(GuiGraphicsExtractor graphics, float x, float y, float width, float height,
+                                  int color, float border) {
+        drawBorderLTRB(graphics, x, y, x + width, y + height, border, color, false);
     }
 
     /**
@@ -835,218 +720,109 @@ public class GuiDraw {
      * @param opaque solid shadow color
      * @param shadow gradient end color
      */
-    public static void drawDropShadow(Matrix4f pose, int x, int y, int w, int h, int oX, int oY,
+    public static void drawDropShadow(GuiGraphicsExtractor graphics, int x, int y, int w, int h, int oX, int oY,
                                       int opaque, int shadow) {
-        float a1 = Color.getAlphaF(opaque);
-        float r1 = Color.getRedF(opaque);
-        float g1 = Color.getGreenF(opaque);
-        float b1 = Color.getBlueF(opaque);
-        float a2 = Color.getAlphaF(shadow);
-        float r2 = Color.getRedF(shadow);
-        float g2 = Color.getGreenF(shadow);
-        float b2 = Color.getBlueF(shadow);
-
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        RenderSystem.enableBlend();
-        RenderSystem.disableDepthTest();
-        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA,
-                GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
-                GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
-
-        Tesselator tesselator = Tesselator.getInstance();
-        BufferBuilder buffer = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-
         float x1 = x + w, y1 = y + h;
-
-        /* Draw opaque part */
-        buffer.addVertex(pose, x1, y, 0).setColor(r1, g1, b1, a1);
-        buffer.addVertex(pose, x, y, 0).setColor(r1, g1, b1, a1);
-        buffer.addVertex(pose, x, y1, 0).setColor(r1, g1, b1, a1);
-        buffer.addVertex(pose, x1, y1, 0).setColor(r1, g1, b1, a1);
-
-        /* Draw top shadow */
-        buffer.addVertex(pose, x1 + oX, y - oY, 0).setColor(r2, g2, b2, a2);
-        buffer.addVertex(pose, x - oX, y - oY, 0).setColor(r2, g2, b2, a2);
-        buffer.addVertex(pose, x, y, 0).setColor(r1, g1, b1, a1);
-        buffer.addVertex(pose, x1, y, 0).setColor(r1, g1, b1, a1);
-
-        /* Draw bottom shadow */
-        buffer.addVertex(pose, x1, y1, 0).setColor(r1, g1, b1, a1);
-        buffer.addVertex(pose, x, y1, 0).setColor(r1, g1, b1, a1);
-        buffer.addVertex(pose, x - oX, y1 + oY, 0).setColor(r2, g2, b2, a2);
-        buffer.addVertex(pose, x1 + oX, y1 + oY, 0).setColor(r2, g2, b2, a2);
-
-        /* Draw left shadow */
-        buffer.addVertex(pose, x, y, 0).setColor(r1, g1, b1, a1);
-        buffer.addVertex(pose, x - oX, y - oY, 0).setColor(r2, g2, b2, a2);
-        buffer.addVertex(pose, x - oX, y1 + oY, 0).setColor(r2, g2, b2, a2);
-        buffer.addVertex(pose, x, y1, 0).setColor(r1, g1, b1, a1);
-
-        /* Draw right shadow */
-        buffer.addVertex(pose, x1 + oX, y - oY, 0).setColor(r2, g2, b2, a2);
-        buffer.addVertex(pose, x1, y, 0).setColor(r1, g1, b1, a1);
-        buffer.addVertex(pose, x1, y1, 0).setColor(r1, g1, b1, a1);
-        buffer.addVertex(pose, x1 + oX, y1 + oY, 0).setColor(r2, g2, b2, a2);
-
-        BufferUploader.drawWithShader(buffer.buildOrThrow());
-        RenderSystem.disableBlend();
+        submitColored(graphics, RenderPipelines.GUI, x - oX, y - oY, x1 + oX, y1 + oY, (buffer, pose) -> {
+            /* opaque part */
+            vertex(buffer, pose, x1, y).setColor(opaque);
+            vertex(buffer, pose, x, y).setColor(opaque);
+            vertex(buffer, pose, x, y1).setColor(opaque);
+            vertex(buffer, pose, x1, y1).setColor(opaque);
+            /* top shadow */
+            vertex(buffer, pose, x1 + oX, y - oY).setColor(shadow);
+            vertex(buffer, pose, x - oX, y - oY).setColor(shadow);
+            vertex(buffer, pose, x, y).setColor(opaque);
+            vertex(buffer, pose, x1, y).setColor(opaque);
+            /* bottom shadow */
+            vertex(buffer, pose, x1, y1).setColor(opaque);
+            vertex(buffer, pose, x, y1).setColor(opaque);
+            vertex(buffer, pose, x - oX, y1 + oY).setColor(shadow);
+            vertex(buffer, pose, x1 + oX, y1 + oY).setColor(shadow);
+            /* left shadow */
+            vertex(buffer, pose, x, y).setColor(opaque);
+            vertex(buffer, pose, x - oX, y - oY).setColor(shadow);
+            vertex(buffer, pose, x - oX, y1 + oY).setColor(shadow);
+            vertex(buffer, pose, x, y1).setColor(opaque);
+            /* right shadow */
+            vertex(buffer, pose, x1 + oX, y - oY).setColor(shadow);
+            vertex(buffer, pose, x1, y).setColor(opaque);
+            vertex(buffer, pose, x1, y1).setColor(opaque);
+            vertex(buffer, pose, x1 + oX, y1 + oY).setColor(shadow);
+        });
     }
 
-    public static void drawDropCircleShadow(GuiGraphics graphics, int x, int y, int radius, int segments,
+    public static void drawDropCircleShadow(GuiGraphicsExtractor graphics, int x, int y, int radius, int segments,
                                             int opaque, int shadow) {
-        Matrix4f pose = graphics.pose().last().pose();
-        Matrix4d poseD = new Matrix4d(pose);
-
-        float a1 = Color.getAlphaF(opaque);
-        float r1 = Color.getRedF(opaque);
-        float g1 = Color.getGreenF(opaque);
-        float b1 = Color.getBlueF(opaque);
-        float a2 = Color.getAlphaF(shadow);
-        float r2 = Color.getRedF(shadow);
-        float g2 = Color.getGreenF(shadow);
-        float b2 = Color.getBlueF(shadow);
-
-        VertexConsumer buffer = graphics.bufferSource().getBuffer(MUIRenderTypes.guiOverlayTriangleFan());
-        buffer.addVertex(pose, x, y, 0).setColor(r1, g1, b1, a1);
-
-        Vector3f pos = new Vector3f();
-        for (int i = 0; i <= segments; i++) {
-            float a = i / (float) segments * TWO_PI - HALF_PI;
-            circleVertex(buffer, pose, pos, x, Mth.cos(a), y, Mth.sin(a), radius).setColor(r2, g2, b2, a2);
-        }
+        submitColored(graphics, MuiPipelines.GUI_TRIANGLE_FAN, x - radius, y - radius, x + radius, y + radius,
+                (buffer, pose) -> {
+                    vertex(buffer, pose, x, y).setColor(opaque);
+                    Vector2f pos = new Vector2f();
+                    for (int i = 0; i <= segments; i++) {
+                        float a = i / (float) segments * TWO_PI - HALF_PI;
+                        circleVertex(buffer, pose, pos, x, Mth.cos(a), y, Mth.sin(a), radius).setColor(shadow);
+                    }
+                });
     }
 
-    public static void drawDropCircleShadow(GuiGraphics graphics, int x, int y, int radius, int offset, int segments,
-                                            int opaque, int shadow) {
+    public static void drawDropCircleShadow(GuiGraphicsExtractor graphics, int x, int y, int radius, int offset,
+                                            int segments, int opaque, int shadow) {
         if (offset >= radius) {
             drawDropCircleShadow(graphics, x, y, radius, segments, opaque, shadow);
             return;
         }
-        Matrix4f pose = graphics.pose().last().pose();
-
-        float a1 = Color.getAlphaF(opaque);
-        float r1 = Color.getRedF(opaque);
-        float g1 = Color.getGreenF(opaque);
-        float b1 = Color.getBlueF(opaque);
-        float a2 = Color.getAlphaF(shadow);
-        float r2 = Color.getRedF(shadow);
-        float g2 = Color.getGreenF(shadow);
-        float b2 = Color.getBlueF(shadow);
-
-        VertexConsumer buffer = graphics.bufferSource().getBuffer(MUIRenderTypes.guiOverlayTriangleFan());
-        /* Draw opaque base */
-        buffer.addVertex(pose, x, y, 0).setColor(r1, g1, b1, a1);
-
-        Vector3f pos = new Vector3f();
-        for (int i = 0; i <= segments; i++) {
-            float a = i / (float) segments * TWO_PI - HALF_PI;
-            circleVertex(buffer, pose, pos, x, Mth.cos(a), y, Mth.sin(a), offset).setColor(r1, g1, b1, a1);
-        }
-
-        /* Draw outer shadow */
-        buffer = graphics.bufferSource().getBuffer(RenderType.gui());
-
-        for (int i = 0; i < segments; i++) {
-            float alpha1 = i / (float) segments * TWO_PI - HALF_PI;
-            float alpha2 = (i + 1) / (float) segments * TWO_PI - HALF_PI;
-
-            float cosA1 = Mth.cos(alpha1);
-            float cosA2 = Mth.cos(alpha2);
-            float sinA1 = Mth.sin(alpha1);
-            float sinA2 = Mth.sin(alpha2);
-
-            circleVertex(buffer, pose, pos, x, cosA2, y, sinA2, offset).setColor(r1, g1, b1, a1);
-            circleVertex(buffer, pose, pos, x, cosA1, y, sinA1, offset).setColor(r1, g1, b1, a1);
-            circleVertex(buffer, pose, pos, x, cosA1, y, sinA1, radius).setColor(r2, g2, b2, a2);
-            circleVertex(buffer, pose, pos, x, cosA2, y, sinA2, radius).setColor(r2, g2, b2, a2);
-        }
+        /* opaque base */
+        submitColored(graphics, MuiPipelines.GUI_TRIANGLE_FAN, x - offset, y - offset, x + offset, y + offset,
+                (buffer, pose) -> {
+                    vertex(buffer, pose, x, y).setColor(opaque);
+                    Vector2f pos = new Vector2f();
+                    for (int i = 0; i <= segments; i++) {
+                        float a = i / (float) segments * TWO_PI - HALF_PI;
+                        circleVertex(buffer, pose, pos, x, Mth.cos(a), y, Mth.sin(a), offset).setColor(opaque);
+                    }
+                });
+        /* outer shadow */
+        submitColored(graphics, RenderPipelines.GUI, x - radius, y - radius, x + radius, y + radius,
+                (buffer, pose) -> {
+                    Vector2f pos = new Vector2f();
+                    for (int i = 0; i < segments; i++) {
+                        float alpha1 = i / (float) segments * TWO_PI - HALF_PI;
+                        float alpha2 = (i + 1) / (float) segments * TWO_PI - HALF_PI;
+                        float cosA1 = Mth.cos(alpha1), cosA2 = Mth.cos(alpha2);
+                        float sinA1 = Mth.sin(alpha1), sinA2 = Mth.sin(alpha2);
+                        circleVertex(buffer, pose, pos, x, cosA2, y, sinA2, offset).setColor(opaque);
+                        circleVertex(buffer, pose, pos, x, cosA1, y, sinA1, offset).setColor(opaque);
+                        circleVertex(buffer, pose, pos, x, cosA1, y, sinA1, radius).setColor(shadow);
+                        circleVertex(buffer, pose, pos, x, cosA2, y, sinA2, radius).setColor(shadow);
+                    }
+                });
     }
 
-    private static VertexConsumer circleVertex(VertexConsumer buffer, Matrix4f pose, Vector3f pos,
+    private static VertexConsumer circleVertex(VertexConsumer buffer, Matrix3x2f pose, Vector2f pos,
                                                float x, float xOffset, float y, float yOffset, float mul) {
-        pos.x = x - xOffset * mul;
-        pos.y = y + yOffset * mul;
+        pos.set(x - xOffset * mul, y + yOffset * mul);
         pose.transformPosition(pos);
-        return buffer.addVertex(pos.x, pos.y, pos.z);
+        return buffer.addVertex(pos.x, pos.y, 0);
     }
 
-    @OnlyIn(Dist.CLIENT)
-    public static void drawBorder(GuiGraphics graphics, float x, float y, float width, float height, int color,
-                                  float border) {
-        drawBorderLTRB(graphics, x, y, x + width, y + height, border, color, false);
-    }
+    /* ------------------------------------------------------------------ */
+    /* Tooltips */
+    /* ------------------------------------------------------------------ */
 
-    @OnlyIn(Dist.CLIENT)
-    public static void drawText(GuiGraphics graphics, String text, float x, float y,
-                                float scale, int color, boolean shadow) {
-        graphics.pose().pushPose();
-        graphics.pose().scale(scale, scale, 0f);
-        float sf = 1 / scale;
-        graphics.drawString(Minecraft.getInstance().font, text, x * sf, y * sf, color, shadow);
-        graphics.pose().popPose();
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    public static void drawText(GuiGraphics graphics, Component text, float x, float y, float scale,
-                                int color, boolean shadow) {
-        drawText(graphics, text.getVisualOrderText(), x, y, scale, color, shadow);
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    public static void drawText(GuiGraphics graphics, FormattedCharSequence text, float x, float y, float scale,
-                                int color, boolean shadow) {
-        graphics.pose().pushPose();
-        graphics.pose().scale(scale, scale, 0f);
-        float sf = 1 / scale;
-        graphics.drawString(Minecraft.getInstance().font, text, x * sf, y * sf, color, shadow);
-        graphics.pose().popPose();
-    }
-
-    @SuppressWarnings("UnstableApiUsage")
+    /**
+     * Draws the vanilla tooltip background. The NeoForge texture event can replace the background sprite. Rich
+     * tooltips post {@link RichTooltipEvent.Texture} so listeners can identify them.
+     */
     public static void drawTooltipBackground(GuiContext context, ItemStack stack, List<ClientTooltipComponent> lines,
                                              int x, int y, int textWidth, int height,
                                              @Nullable IRichTextBuilder<?> tooltip) {
-        GuiGraphics graphics = context.getGraphics();
-
-        // TODO theme color
-        int backgroundTop = 0xF0100010;
-        int backgroundBottom = backgroundTop;
-        int borderColorStart = 0x505000FF;
-        int borderColorEnd = (borderColorStart & 0xFEFEFE) >> 1 | borderColorStart & 0xFF000000;
-        RenderTooltipEvent.Color colorEvent;
-
-        if (tooltip != null) {
-            colorEvent = new RichTooltipEvent.Color(stack, graphics, x, y, context.getFont(),
-                    backgroundTop, borderColorStart, borderColorEnd, lines, tooltip);
-        } else {
-            colorEvent = new RenderTooltipEvent.Color(stack, graphics, x, y, context.getFont(),
-                    backgroundTop, borderColorStart, borderColorEnd, lines);
-        }
-
-        NeoForge.EVENT_BUS.post(colorEvent);
-        backgroundTop = colorEvent.getBackgroundStart();
-        backgroundBottom = colorEvent.getBackgroundEnd();
-        borderColorStart = colorEvent.getBorderStart();
-        borderColorEnd = colorEvent.getBorderEnd();
-
-        // top background border
-        drawVerticalGradientRect(graphics, x - 3, y - 4, textWidth + 6, 1, backgroundTop, backgroundTop);
-        // bottom background border
-        drawVerticalGradientRect(graphics, x - 3, y + height + 3, textWidth + 6, 1, backgroundBottom, backgroundBottom);
-        // center background
-        drawVerticalGradientRect(graphics, x - 3, y - 3, textWidth + 6, height + 6, backgroundTop, backgroundBottom);
-        // left background border
-        drawVerticalGradientRect(graphics, x - 4, y - 3, 1, height + 6, backgroundTop, backgroundBottom);
-        // right background border
-        drawVerticalGradientRect(graphics, x + textWidth + 3, y - 3, 1, height + 6, backgroundTop, backgroundBottom);
-
-        // left accent border
-        drawVerticalGradientRect(graphics, x - 3, y - 2, 1, height + 4, borderColorStart, borderColorEnd);
-        // right accent border
-        drawVerticalGradientRect(graphics, x + textWidth + 2, y - 2, 1, height + 4, borderColorStart, borderColorEnd);
-        // top accent border
-        drawVerticalGradientRect(graphics, x - 3, y - 3, textWidth + 6, 1, borderColorStart, borderColorStart);
-        // bottom accent border
-        drawVerticalGradientRect(graphics, x - 3, y + height + 2, textWidth + 6, 1, borderColorEnd, borderColorEnd);
+        GuiGraphicsExtractor graphics = context.getGraphics();
+        Identifier style = stack.get(net.minecraft.core.component.DataComponents.TOOLTIP_STYLE);
+        var event = tooltip != null ?
+                new RichTooltipEvent.Texture(stack, graphics, x, y, context.getFont(), lines, style, tooltip) :
+                new net.neoforged.neoforge.client.event.RenderTooltipEvent.Texture(stack, graphics, x, y,
+                        context.getFont(), lines, style);
+        NeoForge.EVENT_BUS.post(event);
+        TooltipRenderUtil.extractTooltipBackground(graphics, x, y, textWidth, height, event.getTexture());
     }
 }

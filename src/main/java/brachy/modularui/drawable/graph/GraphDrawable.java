@@ -7,11 +7,9 @@ import brachy.modularui.screen.viewport.GuiContext;
 import brachy.modularui.theme.WidgetTheme;
 import brachy.modularui.utils.Color;
 
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import lombok.Getter;
 
@@ -57,7 +55,6 @@ public class GraphDrawable implements IDrawable {
                     this.view.getScreenHeight(), this.backgroundColor);
         }
 
-        RenderSystem.setShader(GameRenderer::getPositionColorShader);
         var buffer = graphics.bufferSource().getBuffer(RenderType.guiOverlay());
         // grid lines
         drawGrid(graphics, buffer);
@@ -80,7 +77,7 @@ public class GraphDrawable implements IDrawable {
         this.y.drawLabels(this.view, this.x, graphics);
     }
 
-    public void drawGrid(GuiGraphics graphics, VertexConsumer buffer) {
+    public void drawGrid(GuiGraphicsExtractor graphics, VertexConsumer buffer) {
         if (this.minorGridLineWidth > 0) {
             int r = Color.getRed(this.minorGridLineColor);
             int g = Color.getGreen(this.minorGridLineColor);
@@ -100,7 +97,7 @@ public class GraphDrawable implements IDrawable {
         }
     }
 
-    public void drawTicks(GuiGraphics graphics, VertexConsumer buffer) {
+    public void drawTicks(GuiGraphicsExtractor graphics, VertexConsumer buffer) {
         var pose = graphics.pose().last().pose();
         this.x.drawTicks(pose, buffer, this.view, this.y, false, this.minorTickThickness, this.minorTickLength, 0, 0, 0,
                 0xFF);

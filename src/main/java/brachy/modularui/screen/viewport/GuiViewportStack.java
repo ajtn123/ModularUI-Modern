@@ -1,10 +1,13 @@
 package brachy.modularui.screen.viewport;
 
+import brachy.modularui.utils.MatrixUtils;
+
 import brachy.modularui.api.layout.IViewport;
 import brachy.modularui.api.layout.IViewportStack;
 import brachy.modularui.widget.sizer.Area;
 
-import com.mojang.blaze3d.vertex.PoseStack;
+import org.joml.Matrix3x2f;
+import org.joml.Matrix3x2fStack;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -252,9 +255,9 @@ public class GuiViewportStack implements IViewportStack {
     }
 
     @Override
-    public void applyTo(PoseStack poseStack) {
+    public void applyTo(Matrix3x2fStack poseStack) {
         if (this.top == null) return;
-        poseStack.mulPose(this.top.getMatrix());
+        poseStack.mul(MatrixUtils.to2D(this.top.getMatrix(), new Matrix3x2f()));
     }
 
     @Nullable

@@ -7,8 +7,8 @@ import brachy.modularui.screen.ContainerScreenWrapper;
 import brachy.modularui.screen.ScreenWrapper;
 import brachy.modularui.test.TestRecipeViewerGuis;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.resources.ResourceLocation;
+import org.jspecify.annotations.NullMarked;
+import net.minecraft.resources.Identifier;
 
 import lombok.Getter;
 import mezz.jei.api.IModPlugin;
@@ -24,7 +24,7 @@ import mezz.jei.api.runtime.IJeiRuntime;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
-@MethodsReturnNonnullByDefault
+@NullMarked
 @ParametersAreNonnullByDefault
 @JeiPlugin
 public class ModularUIJeiPlugin implements IModPlugin {
@@ -52,7 +52,7 @@ public class ModularUIJeiPlugin implements IModPlugin {
     }
 
     @Override
-    public ResourceLocation getPluginUid() {
+    public Identifier getPluginUid() {
         return ModularUI.id("jei_plugin");
     }
 

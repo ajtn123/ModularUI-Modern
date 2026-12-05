@@ -2,8 +2,8 @@ package brachy.modularui.utils;
 
 import brachy.modularui.utils.math.MathUtils;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
-import net.minecraft.Util;
+import org.jspecify.annotations.NullMarked;
+import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -17,6 +17,7 @@ import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import org.jetbrains.annotations.Contract;
+import org.joml.Matrix3x2f;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Quaternionf;
@@ -31,7 +32,7 @@ import java.util.Objects;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public class MatrixUtils {
 
     private static final ImmutableMap<Direction, Vector3fc> directionAxises = Util.make(() -> {
@@ -53,6 +54,14 @@ public class MatrixUtils {
      * @return the angle of rotation to make {@code from} point in the direction of {@code to}
      */
     @Contract(pure = true)
+    /**
+     * Projects a 3D transformation onto the screen plane. The result keeps the x and y rows of the linear part and
+     * the x and y translation, and drops depth and perspective.
+     */
+    public static Matrix3x2f to2D(Matrix4fc matrix, Matrix3x2f dest) {
+        return dest.set(matrix.m00(), matrix.m01(), matrix.m10(), matrix.m11(), matrix.m30(), matrix.m31());
+    }
+
     public static float getRotationAngle(final Vector3fc from, final Vector3fc to) {
         return (float) Math.acos(from.dot(to));
     }

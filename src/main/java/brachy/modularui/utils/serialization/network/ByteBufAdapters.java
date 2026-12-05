@@ -18,7 +18,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.codec.StreamDecoder;
 import net.minecraft.network.codec.StreamEncoder;
 import net.minecraft.network.codec.StreamMemberEncoder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
@@ -61,7 +61,7 @@ public class ByteBufAdapters {
     public static final IByteBufAdapter<ByteBuf, BlockState> BLOCKSTATE = makeAdapterFromCodec(BlockState.CODEC, BlockState::equals);
     public static final IByteBufAdapter<ByteBuf, BlockPos> BLOCKPOS = makeAdapter(BlockPos.STREAM_CODEC, BlockPos::equals);
     public static final IByteBufAdapter<ByteBuf, GlobalPos> GLOBAL_POS = makeAdapter(GlobalPos.STREAM_CODEC, GlobalPos::equals);
-    public static final IByteBufAdapter<ByteBuf, ResourceLocation> RESOURCE_LOCATION = makeAdapter(ResourceLocation.STREAM_CODEC, ResourceLocation::equals);
+    public static final IByteBufAdapter<ByteBuf, Identifier> RESOURCE_LOCATION = makeAdapter(Identifier.STREAM_CODEC, Identifier::equals);
     public static final IByteBufAdapter<ByteBuf, UUID> UUID = makeAdapter(UUIDUtil.STREAM_CODEC, java.util.UUID::equals);
     public static final IByteBufAdapter<RegistryFriendlyByteBuf, Component> COMPONENT = makeAdapter(ComponentSerialization.STREAM_CODEC, Component::equals);
     // @formatter:on

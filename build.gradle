@@ -27,7 +27,11 @@ sourceSets {
     // EMI has no Minecraft 26.1 release. Keep its integration in the tree for a later re-enable.
     main.java {
         exclude 'brachy/modularui/integration/emi/**'
-        exclude 'brachy/modularui/core/mixins/client/emi/**'
+        exclude 'brachy/modularui/core/mixins/emi/**'
+        // The world-in-GUI schema renderer needs a rewrite for the 26.1 renderer. Excluded until it is ported.
+        exclude 'brachy/modularui/drawable/schema/**'
+        exclude 'brachy/modularui/drawable/SchemaRenderer.java'
+        exclude 'brachy/modularui/widgets/SchemaWidget.java'
     }
 
     client {

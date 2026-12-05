@@ -11,7 +11,7 @@ import net.minecraft.network.VarInt;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
@@ -19,7 +19,7 @@ public record OpenGuiPacket<T extends GuiData>(int windowId, int networkId, UIFa
                                                RegistryFriendlyByteBuf data)
         implements CustomPacketPayload {
 
-    public static final ResourceLocation ID = ModularUI.id("open_gui");
+    public static final Identifier ID = ModularUI.id("open_gui");
     public static final Type<OpenGuiPacket<?>> TYPE = new Type<>(ID);
     public static final StreamCodec<RegistryFriendlyByteBuf, OpenGuiPacket<?>> CODEC = StreamCodec
             .ofMember(OpenGuiPacket::encode, OpenGuiPacket::decode);
@@ -28,7 +28,7 @@ public record OpenGuiPacket<T extends GuiData>(int windowId, int networkId, UIFa
         int windowId = VarInt.read(buf);
         int networkId = VarInt.read(buf);
         // noinspection unchecked
-        UIFactory<T> factory = (UIFactory<T>) GuiManager.getFactory(ResourceLocation.STREAM_CODEC.decode(buf));
+        UIFactory<T> factory = (UIFactory<T>) GuiManager.getFactory(Identifier.STREAM_CODEC.decode(buf));
         RegistryFriendlyByteBuf data = buf.mui$wrapByteBuf(NetworkUtils.readByteBuf(buf));
 
         return new OpenGuiPacket<>(windowId, networkId, factory, data);
@@ -37,7 +37,7 @@ public record OpenGuiPacket<T extends GuiData>(int windowId, int networkId, UIFa
     public void encode(RegistryFriendlyByteBuf buf) {
         VarInt.write(buf, this.windowId);
         VarInt.write(buf, this.networkId);
-        ResourceLocation.STREAM_CODEC.encode(buf, this.factory.getFactoryName());
+        Identifier.STREAM_CODEC.encode(buf, this.factory.getFactoryName());
         NetworkUtils.writeByteBuf(buf, this.data);
     }
 

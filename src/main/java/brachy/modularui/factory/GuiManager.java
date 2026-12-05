@@ -22,7 +22,7 @@ import brachy.modularui.widget.WidgetTree;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
@@ -48,27 +48,27 @@ import java.util.Objects;
 @EventBusSubscriber(modid = ModularUI.MOD_ID)
 public class GuiManager {
 
-    private static final Object2ObjectMap<ResourceLocation, UIFactory<?>> FACTORIES = new Object2ObjectOpenHashMap<>(
+    private static final Object2ObjectMap<Identifier, UIFactory<?>> FACTORIES = new Object2ObjectOpenHashMap<>(
             16);
 
     private static final List<Player> openedContainers = new ArrayList<>(4);
 
     public static void registerFactory(UIFactory<?> factory) {
         Objects.requireNonNull(factory);
-        ResourceLocation name = Objects.requireNonNull(factory.getFactoryName());
+        Identifier name = Objects.requireNonNull(factory.getFactoryName());
         if (FACTORIES.containsKey(name)) {
             throw new IllegalArgumentException("Factory with name '" + name + "' is already registered!");
         }
         FACTORIES.put(name, factory);
     }
 
-    public static @NotNull UIFactory<?> getFactory(ResourceLocation name) {
+    public static @NotNull UIFactory<?> getFactory(Identifier name) {
         UIFactory<?> factory = FACTORIES.get(name);
         if (factory == null) throw new NoSuchElementException("No UI factory for name '" + name + "' found!");
         return factory;
     }
 
-    public static boolean hasFactory(ResourceLocation name) {
+    public static boolean hasFactory(Identifier name) {
         return FACTORIES.containsKey(name);
     }
 

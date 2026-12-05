@@ -10,7 +10,7 @@ import brachy.modularui.screen.viewport.ModularGuiContext;
 import brachy.modularui.utils.HoveredWidgetList;
 import brachy.modularui.widget.sizer.Area;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -34,7 +34,7 @@ public class DragHandle extends Widget<DragHandle> implements IDraggable, IViewp
     }
 
     @Override
-    public void drawMovingState(GuiGraphics graphics, ModularGuiContext context, float partialTicks) {
+    public void drawMovingState(GuiGraphicsExtractor graphics, ModularGuiContext context, float partialTicks) {
         if (this.parentDraggable != null) {
             this.parentDraggable.drawMovingState(graphics, context, partialTicks);
         }

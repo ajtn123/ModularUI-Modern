@@ -14,13 +14,13 @@ import brachy.modularui.widget.sizer.Area;
 import brachy.modularui.widgets.SchemaWidget;
 
 import net.minecraft.CrashReport;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.SectionBufferBuilderPack;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.Sheets;
@@ -219,10 +219,9 @@ public class BaseSchemaRenderer implements IDrawable {
         int mouseX = context.getMouseX();
         int mouseY = context.getMouseY();
 
-        context.getGraphics().flush();
-        context.graphicsPose().pushPose();
+        context.graphicsPose().pushMatrix();
 
-        Matrix4f pose = context.getLastGraphicsPose();
+        GuiGraphicsExtractor graphics = context.getGraphics();
         Vector3f min = pose.transformPosition(x, y, 0, new Vector3f());
         Vector3f max = pose.transformPosition(x + width, y + height, 0, new Vector3f());
         int vx = Mth.floor(Math.min(min.x, max.x));
@@ -252,14 +251,14 @@ public class BaseSchemaRenderer implements IDrawable {
         }
 
         resetCamera();
-        context.graphicsPose().popPose();
+        context.graphicsPose().popMatrix();
 
         if (this.captureDebugInfo) {
             drawProjectedBlockPos(context.getGraphics(), width, height);
         }
     }
 
-    public void drawProjectedBlockPos(GuiGraphics graphics, int width, int height) {
+    public void drawProjectedBlockPos(GuiGraphicsExtractor graphics, int width, int height) {
         for (Vector3f s : this.pos) {
             float x0 = this.viewport.unscaleXFromViewport(s.x, width);
             float y0 = this.viewport.unscaleYFromViewport(s.y, height);
@@ -334,7 +333,6 @@ public class BaseSchemaRenderer implements IDrawable {
 
         Lighting.setupLevel();
 
-        RenderSystem.disableDepthTest();
         RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
         RenderSystem.runAsFancy(() -> {
             // The order comes from LevelRenderer#renderLevel
@@ -375,7 +373,6 @@ public class BaseSchemaRenderer implements IDrawable {
                 drawBlockOutlines(bufferSource);
             }
         });
-        RenderSystem.enableDepthTest();
 
         Lighting.setupFor3DItems();
 

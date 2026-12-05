@@ -10,9 +10,9 @@ import brachy.modularui.screen.ModularPanel;
 import brachy.modularui.screen.ModularScreen;
 import brachy.modularui.screen.RichTooltip;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
@@ -62,19 +62,19 @@ public abstract class ModularUIEmiRecipe implements EmiRecipe {
     }
 
     @Getter
-    private final ResourceLocation id;
+    private final Identifier id;
     private final Supplier<IWidget> recipeUI;
 
     private boolean sizeCalculated = false;
     private Bounds bounds;
     private int displayWidth, displayHeight;
 
-    public ModularUIEmiRecipe(ResourceLocation recipeId, Supplier<IWidget> recipeUI) {
+    public ModularUIEmiRecipe(Identifier recipeId, Supplier<IWidget> recipeUI) {
         this.id = recipeId;
         this.recipeUI = recipeUI;
     }
 
-    public ModularUIEmiRecipe(ResourceLocation recipeId, int width, int height, Supplier<IWidget> recipeUI) {
+    public ModularUIEmiRecipe(Identifier recipeId, int width, int height, Supplier<IWidget> recipeUI) {
         this.id = recipeId;
         this.recipeUI = recipeUI;
         this.displayWidth = width;
@@ -201,7 +201,7 @@ public abstract class ModularUIEmiRecipe implements EmiRecipe {
         }
 
         @Override
-        public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        public void render(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
             EmbedHandler.drawEmbed(this.screen, graphics, mouseX, mouseY, partialTick);
         }
 

@@ -8,10 +8,9 @@ import brachy.modularui.theme.WidgetThemeEntry;
 import brachy.modularui.widget.sizer.ResizeNode;
 import brachy.modularui.widgets.layout.IExpander;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import com.google.common.base.Joiner;
-import com.mojang.blaze3d.systems.RenderSystem;
 import org.jetbrains.annotations.Contract;
 
 import java.util.ArrayList;
@@ -58,7 +57,7 @@ public class InternalWidgetTree {
             WidgetTree.resizeInternal(parent.resizer(), false);
         }
 
-        GuiGraphics graphics = context.getGraphics();
+        GuiGraphicsExtractor graphics = context.getGraphics();
         float alpha = parent.getPanel().getAlpha();
         IViewport viewport = parent instanceof IViewport ? (IViewport) parent : null;
 
@@ -69,7 +68,7 @@ public class InternalWidgetTree {
         boolean canBeSeen = parent.canBeSeen(context);
 
         // apply transformations to opengl
-        graphics.pose().pushPose();
+        graphics.pose().pushMatrix();
         context.applyTo(graphics.pose());
 
         if (canBeSeen) {
@@ -86,12 +85,12 @@ public class InternalWidgetTree {
                 // draw viewport without children transformation
                 graphics.setColor(1f, 1f, 1f, alpha);
                 viewport.preDraw(context, false);
-                graphics.pose().popPose();
+                graphics.pose().popMatrix();
                 // apply children transformation of the viewport
                 context.pushViewport(viewport, parent.getArea());
                 viewport.transformChildren(context);
                 // apply to opengl and draw with transformation
-                graphics.pose().pushPose();
+                graphics.pose().pushMatrix();
                 context.applyTo(graphics.pose());
                 viewport.preDraw(context, true);
             } else {
@@ -101,7 +100,7 @@ public class InternalWidgetTree {
             }
         }
         // remove all opengl transformations
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
 
         // render all children if there are any
         List<IWidget> children = parent.getChildren();
@@ -122,17 +121,17 @@ public class InternalWidgetTree {
             if (canBeSeen) {
                 // apply opengl transformations again and draw
                 graphics.setColor(1f, 1f, 1f, alpha);
-                graphics.pose().pushPose();
+                graphics.pose().pushMatrix();
                 context.applyTo(graphics.pose());
                 viewport.postDraw(context, true);
                 // remove children transformation of this viewport
                 context.popViewport(viewport);
-                graphics.pose().popPose();
+                graphics.pose().popMatrix();
                 // apply transformation again to opengl and draw
-                graphics.pose().pushPose();
+                graphics.pose().pushMatrix();
                 context.applyTo(graphics.pose());
                 viewport.postDraw(context, false);
-                graphics.pose().popPose();
+                graphics.pose().popMatrix();
             } else {
                 // only remove transformation
                 context.popViewport(viewport);
@@ -145,7 +144,7 @@ public class InternalWidgetTree {
     static void drawBackground(IWidget parent, ModularGuiContext context, boolean ignoreEnabled) {
         if (!parent.isEnabled() && !ignoreEnabled) return;
 
-        GuiGraphics graphics = context.getGraphics();
+        GuiGraphicsExtractor graphics = context.getGraphics();
         float alpha = parent.getPanel().getAlpha();
 
         // transform stack according to the widget
@@ -159,7 +158,7 @@ public class InternalWidgetTree {
         }
 
         // apply transformations to opengl
-        graphics.pose().pushPose();
+        graphics.pose().pushMatrix();
         context.applyTo(graphics.pose());
 
         // draw widget
@@ -167,7 +166,7 @@ public class InternalWidgetTree {
         WidgetThemeEntry<?> widgetTheme = parent.getWidgetThemeEntry(parent.getTheme());
         parent.drawBackground(context, widgetTheme);
 
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
         context.popMatrix();
     }
 
@@ -177,7 +176,6 @@ public class InternalWidgetTree {
         parent.transform(context);
 
         context.getGraphics().setColor(1, 1, 1, 1);
-        RenderSystem.enableBlend();
         parent.drawForeground(context);
 
         List<IWidget> children = parent.getChildren();

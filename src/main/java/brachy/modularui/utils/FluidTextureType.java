@@ -2,7 +2,7 @@ package brachy.modularui.utils;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -24,11 +24,11 @@ public enum FluidTextureType {
         else return fluidTypeExtensions.getOverlayTexture();
     });
 
-    private static final ResourceLocation WATER_STILL = ResourceLocation.withDefaultNamespace("block/water_still");
+    private static final Identifier WATER_STILL = Identifier.withDefaultNamespace("block/water_still");
 
-    private final BiFunction<IClientFluidTypeExtensions, FluidStack, ResourceLocation> mapper;
+    private final BiFunction<IClientFluidTypeExtensions, FluidStack, Identifier> mapper;
 
-    FluidTextureType(BiFunction<IClientFluidTypeExtensions, FluidStack, ResourceLocation> mapper) {
+    FluidTextureType(BiFunction<IClientFluidTypeExtensions, FluidStack, Identifier> mapper) {
         this.mapper = mapper;
     }
 
@@ -37,7 +37,7 @@ public enum FluidTextureType {
     }
 
     public TextureAtlasSprite map(IClientFluidTypeExtensions fluidTypeExtensions, FluidStack fluidStack) {
-        ResourceLocation texture = mapper.apply(fluidTypeExtensions, fluidStack);
+        Identifier texture = mapper.apply(fluidTypeExtensions, fluidStack);
         if (texture == null) texture = STILL.mapper.apply(fluidTypeExtensions, fluidStack);
         if (texture == null) texture = WATER_STILL;
 

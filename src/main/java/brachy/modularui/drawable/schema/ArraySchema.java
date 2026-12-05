@@ -6,7 +6,7 @@ import brachy.modularui.utils.BlockPosUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.BlockPos.MutableBlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -187,10 +187,10 @@ public class ArraySchema implements ISchema {
         }
 
         public Builder where(char c, String registryName) {
-            return where(c, ResourceLocation.tryParse(registryName));
+            return where(c, Identifier.tryParse(registryName));
         }
 
-        public Builder where(char c, ResourceLocation registryName) {
+        public Builder where(char c, Identifier registryName) {
             Optional<Block> block = BuiltInRegistries.BLOCK.getOptional(registryName);
             if (block.isEmpty()) {
                 throw new IllegalArgumentException(registryName + " isn't a valid block");

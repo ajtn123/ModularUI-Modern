@@ -12,7 +12,7 @@ import brachy.modularui.utils.RegistryAccessContainer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -47,7 +47,7 @@ public class ModularUI {
     public static final Logger LOGGER = LogManager.getLogger(NAME);
     public static final boolean UNIT_TEST = Boolean.getBoolean("unit.testing");
 
-    private static final ResourceLocation TEMPLATE_LOCATION = ResourceLocation.fromNamespaceAndPath(MOD_ID, "");
+    private static final Identifier TEMPLATE_LOCATION = Identifier.fromNamespaceAndPath(MOD_ID, "");
 
     public ModularUI(IEventBus modBus, ModContainer modContainer) {
         // uncomment if mod bus event listeners are added to this class
@@ -70,7 +70,7 @@ public class ModularUI {
         }
     }
 
-    public static ResourceLocation id(String path) {
+    public static Identifier id(String path) {
         return TEMPLATE_LOCATION.withPath(path);
     }
 

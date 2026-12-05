@@ -2,7 +2,7 @@ package brachy.modularui.utils.handlers.fluid;
 
 import brachy.modularui.integration.recipeviewer.entry.fluid.FluidEntryList;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
+import org.jspecify.annotations.NullMarked;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
@@ -16,7 +16,7 @@ import java.util.stream.Collectors;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 public class CycleFluidEntryHandler implements IFluidHandler {
 
     @Getter

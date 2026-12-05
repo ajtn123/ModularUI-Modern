@@ -2,13 +2,11 @@ package brachy.modularui.drawable.schema;
 
 import brachy.modularui.utils.Color;
 
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -84,10 +82,7 @@ public class BlockHighlight {
     }
 
     public void renderHighlight(PoseStack poseStack, BlockPos pos, Direction direction, Vector3f camera) {
-        RenderSystem.disableDepthTest();
-        RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionShader);
-        RenderSystem.setShaderColor(1, 1, 1, 1);
+        GuiDraw.setShaderColor(1, 1, 1, 1);
         Color.setGlColor(this.color);
         poseStack.pushPose();
         poseStack.translate(pos.getX(), pos.getY(), pos.getZ());
@@ -95,8 +90,6 @@ public class BlockHighlight {
         float distance = camera.distance(pos.getX() + 0.5f, pos.getY() + 0.5f, pos.getZ() + 0.5f);
         doRender(poseStack, direction, distance);
         poseStack.popPose();
-        RenderSystem.enableCull();
-        RenderSystem.enableDepthTest();
     }
 
     protected void doRender(PoseStack poseStack, @Nullable Direction direction, float distance) {

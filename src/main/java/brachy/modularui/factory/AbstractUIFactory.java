@@ -8,7 +8,7 @@ import brachy.modularui.screen.UISettings;
 import brachy.modularui.value.sync.PanelSyncManager;
 
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 
@@ -30,14 +30,14 @@ public abstract class AbstractUIFactory<T extends GuiData> implements UIFactory<
         throw new IllegalArgumentException("Expected client player to open UI on client side!");
     }
 
-    private final ResourceLocation name;
+    private final Identifier name;
 
-    protected AbstractUIFactory(ResourceLocation name) {
+    protected AbstractUIFactory(Identifier name) {
         this.name = Objects.requireNonNull(name);
     }
 
     @Override
-    public final @NotNull ResourceLocation getFactoryName() {
+    public final @NotNull Identifier getFactoryName() {
         return this.name;
     }
 

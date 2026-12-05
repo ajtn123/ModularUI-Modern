@@ -1,13 +1,13 @@
 package brachy.modularui.utils;
 
-import net.minecraft.MethodsReturnNonnullByDefault;
+import org.jspecify.annotations.NullMarked;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSources;
 import net.neoforged.neoforge.common.conditions.ICondition;
@@ -25,7 +25,7 @@ import java.util.stream.Stream;
 import javax.annotation.ParametersAreNonnullByDefault;
 
 @ParametersAreNonnullByDefault
-@MethodsReturnNonnullByDefault
+@NullMarked
 @Accessors(fluent = true)
 public final class RegistryAccessContainer implements ICondition.IContext, RegistryAccess.Frozen {
 
@@ -69,7 +69,7 @@ public final class RegistryAccessContainer implements ICondition.IContext, Regis
     }
 
     @Override
-    public <T> Map<ResourceLocation, Collection<Holder<T>>> getAllTags(ResourceKey<? extends Registry<T>> registry) {
+    public <T> Map<Identifier, Collection<Holder<T>>> getAllTags(ResourceKey<? extends Registry<T>> registry) {
         return tagContext.getAllTags(registry);
     }
 

@@ -9,7 +9,7 @@ import brachy.modularui.screen.UISettings;
 import brachy.modularui.value.sync.PanelSyncManager;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.neoforged.api.distmarker.Dist;
@@ -31,7 +31,7 @@ public interface UIFactory<D extends GuiData> {
      * @return the factory name
      */
     @NotNull
-    ResourceLocation getFactoryName();
+    Identifier getFactoryName();
 
     /**
      * Creates the main panel for the GUI. Is called on client and server side.

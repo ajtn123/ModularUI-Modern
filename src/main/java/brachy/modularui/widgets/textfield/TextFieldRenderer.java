@@ -6,13 +6,12 @@ import brachy.modularui.drawable.text.TextRenderer;
 import brachy.modularui.utils.Point;
 import brachy.modularui.utils.PointF;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import lombok.Setter;
 import org.apache.commons.lang3.mutable.MutableFloat;
 import org.apache.commons.lang3.mutable.MutableInt;
@@ -42,7 +41,7 @@ public class TextFieldRenderer extends TextRenderer {
     }
 
     @Override
-    protected void drawMeasuredLines(GuiGraphics graphics, List<Line> measuredLines) {
+    protected void drawMeasuredLines(GuiGraphicsExtractor graphics, List<Line> measuredLines) {
         drawMarked(graphics, measuredLines);
         super.drawMeasuredLines(graphics, measuredLines);
         // draw cursor
@@ -61,7 +60,7 @@ public class TextFieldRenderer extends TextRenderer {
         return Collections.singletonList(line.getVisualOrderText());
     }
 
-    protected void drawMarked(GuiGraphics graphics, List<Line> measuredLines) {
+    protected void drawMarked(GuiGraphicsExtractor graphics, List<Line> measuredLines) {
         if (!this.simulate && this.handler.hasTextMarked()) {
             PointF start = getPosOf(measuredLines, this.handler.getStartCursor());
             // render Marked
@@ -138,20 +137,19 @@ public class TextFieldRenderer extends TextRenderer {
     }
 
     @OnlyIn(Dist.CLIENT)
-    public void drawMarked(GuiGraphics graphics, float y0, float x0, float x1) {
+    public void drawMarked(GuiGraphicsExtractor graphics, float y0, float x0, float x1) {
         y0 -= 1;
-        RenderSystem.enableBlend();
         GuiDraw.drawRect(graphics, x0, y0, x1 - x0, getFontHeight(), this.markedColor);
     }
 
     @OnlyIn(Dist.CLIENT)
-    private void drawCursor(GuiGraphics graphics, float x0, float y0) {
+    private void drawCursor(GuiGraphicsExtractor graphics, float x0, float y0) {
         x0 = (x0 - 0.8f) / this.scale;
         y0 = (y0 - 1) / this.scale;
 
-        graphics.pose().pushPose();
+        graphics.pose().pushMatrix();
         graphics.pose().scale(this.scale, this.scale, 1);
         GuiDraw.drawRect(graphics, x0, y0, 0.6f, 9, this.cursorColor);
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
     }
 }

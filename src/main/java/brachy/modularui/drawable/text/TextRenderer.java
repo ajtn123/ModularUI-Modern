@@ -9,7 +9,7 @@ import brachy.modularui.widget.sizer.Area;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.StringSplitter;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
@@ -65,11 +65,11 @@ public class TextRenderer {
         this.y = y;
     }
 
-    public void draw(GuiGraphics graphics, String text) {
+    public void draw(GuiGraphicsExtractor graphics, String text) {
         this.draw(graphics, Component.literal(text));
     }
 
-    public void draw(GuiGraphics graphics, Component text) {
+    public void draw(GuiGraphicsExtractor graphics, Component text) {
         if ((this.maxWidth <= 0 || !this.hardWrapOnBorder) && !text.getString().contains("\n'")) {
             drawSimple(graphics, text);
         } else {
@@ -77,11 +77,11 @@ public class TextRenderer {
         }
     }
 
-    public void draw(GuiGraphics graphics, List<Component> lines) {
+    public void draw(GuiGraphicsExtractor graphics, List<Component> lines) {
         drawMeasuredLines(graphics, measureLines(lines));
     }
 
-    protected void drawMeasuredLines(GuiGraphics graphics, List<Line> measuredLines) {
+    protected void drawMeasuredLines(GuiGraphicsExtractor graphics, List<Line> measuredLines) {
         float maxW = 0;
         int y0 = getStartYOfLines(measuredLines.size());
         for (Line measuredLine : measuredLines) {
@@ -96,11 +96,11 @@ public class TextRenderer {
         this.lastHeight = Math.max(0, this.lastHeight - this.scale);
     }
 
-    public void drawSimple(GuiGraphics graphics, Component text) {
+    public void drawSimple(GuiGraphicsExtractor graphics, Component text) {
         this.drawSimple(graphics, text.getVisualOrderText());
     }
 
-    public void drawSimple(GuiGraphics graphics, FormattedCharSequence text) {
+    public void drawSimple(GuiGraphicsExtractor graphics, FormattedCharSequence text) {
         if (getFont() == null) return;
         float w = getFont().width(text) * this.scale;
         int y = getStartYOfLines(1), x = getStartX(w);
@@ -146,7 +146,7 @@ public class TextRenderer {
             width = Math.max(width, line.getWidth());
         }
         if (!this.simulate) {
-            context.graphicsPose().pushPose();
+            context.graphicsPose().pushMatrix();
             context.graphicsPose().translate(this.x, this.y, 10);
             context.graphicsPose().scale(this.scale, this.scale, 1f);
             context.graphicsPose().translate(-this.x, -this.y, 0);
@@ -159,7 +159,7 @@ public class TextRenderer {
             y0 += line.getHeight(context.getFont());
         }
         if (!this.simulate) {
-            context.graphicsPose().popPose();
+            context.graphicsPose().popMatrix();
         }
         this.lastWidth = this.maxWidth > 0 ? Math.min(width * this.scale, this.maxWidth) : width * this.scale;
         this.lastHeight = height * this.scale;
@@ -167,14 +167,14 @@ public class TextRenderer {
         this.lastHeight = Math.max(0, this.lastHeight - this.scale);
     }
 
-    public void drawCut(GuiGraphics graphics, String text) {
+    public void drawCut(GuiGraphicsExtractor graphics, String text) {
         if (text.contains("\n")) {
             throw new IllegalArgumentException("Scrolling text can't wrap!");
         }
         drawCut(graphics, line(Component.literal(text).getVisualOrderText()));
     }
 
-    public void drawCut(GuiGraphics graphics, Line line) {
+    public void drawCut(GuiGraphicsExtractor graphics, Line line) {
         if (line.width > this.maxWidth) {
             var cutText = FormattedCharSequence.composite(
                     FontRenderHelper.splitAtMax(line.text(), this.maxWidth - 6),
@@ -185,17 +185,17 @@ public class TextRenderer {
         }
     }
 
-    public void drawScrolling(GuiGraphics graphics, Line line, float progress, Area area, GuiContext context) {
+    public void drawScrolling(GuiGraphicsExtractor graphics, Line line, float progress, Area area, GuiContext context) {
         if (line.width() <= this.maxWidth) {
             drawMeasuredLines(graphics, Collections.singletonList(line));
             return;
         }
         float scroll = (line.getWidth() - this.maxWidth) * progress;
         context.getStencil().push(this.x, -500, (int) this.maxWidth, 1000);
-        context.graphicsPose().pushPose();
+        context.graphicsPose().pushMatrix();
         context.graphicsPose().translate(-scroll, 0, 0);
         drawMeasuredLines(graphics, Collections.singletonList(line));
-        context.graphicsPose().popPose();
+        context.graphicsPose().popMatrix();
         context.getStencil().pop();
     }
 
@@ -266,12 +266,12 @@ public class TextRenderer {
         return this.x;
     }
 
-    protected void draw(GuiGraphics graphics, FormattedCharSequence text, float x, float y) {
+    protected void draw(GuiGraphicsExtractor graphics, FormattedCharSequence text, float x, float y) {
         if (this.simulate || graphics == null) return;
-        graphics.pose().pushPose();
+        graphics.pose().pushMatrix();
         graphics.pose().scale(this.scale, this.scale, 0f);
         graphics.drawString(getFont(), text, (int) (x / this.scale), (int) (y / this.scale), this.color, this.shadow);
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
     }
 
     public float getFontHeight() {

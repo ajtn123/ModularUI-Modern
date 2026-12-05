@@ -4,7 +4,7 @@ import brachy.modularui.api.IUIHolder;
 import brachy.modularui.api.MCHelper;
 
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.api.distmarker.Dist;
@@ -32,7 +32,7 @@ public class SimpleUIFactory extends AbstractUIFactory<GuiData> {
      * @param name      name of the factory
      * @param guiHolder gui holder
      */
-    public SimpleUIFactory(ResourceLocation name, IUIHolder<GuiData> guiHolder) {
+    public SimpleUIFactory(Identifier name, IUIHolder<GuiData> guiHolder) {
         this(name, () -> guiHolder);
     }
 
@@ -42,7 +42,7 @@ public class SimpleUIFactory extends AbstractUIFactory<GuiData> {
      * @param name              name of the factory
      * @param guiHolderSupplier a function which retrieves a gui holder. This is only called once and then cached.
      */
-    public SimpleUIFactory(ResourceLocation name, Supplier<IUIHolder<GuiData>> guiHolderSupplier) {
+    public SimpleUIFactory(Identifier name, Supplier<IUIHolder<GuiData>> guiHolderSupplier) {
         super(name);
         this.guiHolderSupplier = guiHolderSupplier;
         GuiManager.registerFactory(this);

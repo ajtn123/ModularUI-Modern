@@ -1,5 +1,7 @@
 package brachy.modularui.overlay;
 
+import brachy.modularui.drawable.GuiDraw;
+
 import brachy.modularui.ModularUIConfig;
 import brachy.modularui.api.IMuiScreen;
 import brachy.modularui.api.widget.IWidget;
@@ -7,12 +9,11 @@ import brachy.modularui.screen.ClientScreenHandler;
 import brachy.modularui.screen.ModularScreen;
 import brachy.modularui.screen.event.OpenScreenEvent;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.neoforged.neoforge.common.NeoForge;
 
 import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.systems.RenderSystem;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -57,23 +58,21 @@ public class OverlayStack {
         return false;
     }
 
-    public static void draw(GuiGraphics graphics, int mouseX, int mouseY, float partialTicks) {
+    public static void draw(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         ModularScreen hovered = null;
         ModularScreen fallback = null;
         for (ModularScreen screen : overlay) {
             screen.getContext().setGraphics(graphics);
             screen.getContext().updateState(mouseX, mouseY, partialTicks);
             screen.getContext().reset();
-            RenderSystem.enableBlend();
-            RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+            GuiDraw.setShaderColor(1f, 1f, 1f, 1f);
             screen.render(graphics, mouseX, mouseY, partialTicks);
-            RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+            GuiDraw.setShaderColor(1f, 1f, 1f, 1f);
             screen.drawForeground(graphics);
             if (screen.getContext().isHovered()) hovered = screen;
             fallback = screen;
         }
         ClientScreenHandler.drawDebugScreen(graphics, hovered, fallback);
-        RenderSystem.enableDepthTest();
         Lighting.setupFor3DItems();
     }
 

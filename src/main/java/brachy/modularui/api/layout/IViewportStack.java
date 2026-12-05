@@ -3,7 +3,7 @@ package brachy.modularui.api.layout;
 import brachy.modularui.screen.viewport.TransformationMatrix;
 import brachy.modularui.widget.sizer.Area;
 
-import com.mojang.blaze3d.vertex.PoseStack;
+import org.joml.Matrix3x2fStack;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
@@ -205,9 +205,9 @@ public interface IViewportStack {
     Vector3f unTransform(Vector3f vec, Vector3f dest);
 
     /**
-     * Applies the current matrix transformations the current OpenGL matrix.
+     * Applies the current transformation to a 2D GUI pose. Depth and perspective are dropped.
      */
-    void applyTo(PoseStack poseStack);
+    void applyTo(Matrix3x2fStack poseStack);
 
     /**
      * @return the top matrix or null if stack is empty

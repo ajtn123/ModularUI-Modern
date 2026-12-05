@@ -1,6 +1,6 @@
 package brachy.modularui.utils;
 
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 
 import lombok.Getter;
 
