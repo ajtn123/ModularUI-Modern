@@ -29,12 +29,18 @@ public final class SidedAccessHelper {
         return RegistryAccessContainer.current();
     }
 
+    /**
+     * Since Minecraft 1.21.2 clients do not receive the full recipe manager, so this only works where a server is
+     * running in this process.
+     *
+     * @throws IllegalStateException if no server is available
+     */
     public static RecipeManager getRecipeManager() {
-        if (ModularUI.isClientThread()) {
-            return ClientCallWrapper.getClientRecipeManager();
-        } else {
-            return getServer().getRecipeManager();
+        MinecraftServer server = getServer();
+        if (server == null) {
+            throw new IllegalStateException("The recipe manager is only available on the server");
         }
+        return server.getRecipeManager();
     }
 
     public static PotionBrewing getPotionBrewing() {

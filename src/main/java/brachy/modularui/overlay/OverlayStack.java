@@ -1,10 +1,9 @@
 package brachy.modularui.overlay;
 
-import brachy.modularui.drawable.GuiDraw;
-
 import brachy.modularui.ModularUIConfig;
 import brachy.modularui.api.IMuiScreen;
 import brachy.modularui.api.widget.IWidget;
+import brachy.modularui.drawable.GuiDraw;
 import brachy.modularui.screen.ClientScreenHandler;
 import brachy.modularui.screen.ModularScreen;
 import brachy.modularui.screen.event.OpenScreenEvent;
@@ -13,7 +12,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.neoforged.neoforge.common.NeoForge;
 
-import com.mojang.blaze3d.platform.Lighting;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 
@@ -73,7 +71,6 @@ public class OverlayStack {
             fallback = screen;
         }
         ClientScreenHandler.drawDebugScreen(graphics, hovered, fallback);
-        Lighting.setupFor3DItems();
     }
 
     public static void open(ModularScreen screen) {

@@ -29,6 +29,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.FakePlayer;
 import net.neoforged.neoforge.event.entity.player.PlayerContainerEvent;
@@ -147,7 +148,7 @@ public class GuiManager {
         RegistryFriendlyByteBuf buffer = IRegistryFriendlyByteBufExtension
                 .createEmpty(MCHelper.getMc().getConnection().registryAccess());
         factory.writeGuiData(guiData, buffer);
-        PacketDistributor.sendToServer(new OpenGuiPacket<>(0, 0, factory, buffer));
+        ClientPacketDistributor.sendToServer(new OpenGuiPacket<>(0, 0, factory, buffer));
     }
 
     @OnlyIn(Dist.CLIENT)

@@ -6,11 +6,11 @@ import brachy.modularui.animation.AnimatorManager;
 import brachy.modularui.api.drawable.IIcon;
 import brachy.modularui.drawable.DelegateIcon;
 import brachy.modularui.drawable.DrawableTooltipComponent;
-import brachy.modularui.drawable.GuiSpriteManager;
 import brachy.modularui.drawable.HoverableIcon;
 import brachy.modularui.drawable.Icon;
 import brachy.modularui.drawable.InteractableIcon;
 import brachy.modularui.drawable.TooltipComponentIcon;
+import brachy.modularui.drawable.render.MuiPipelines;
 import brachy.modularui.drawable.text.KeyIcon;
 import brachy.modularui.drawable.text.TextIcon;
 import brachy.modularui.network.ModularNetwork;
@@ -30,13 +30,12 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
-import net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
+import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import it.unimi.dsi.fastutil.floats.FloatUnaryOperator;
 import lombok.Getter;
 
@@ -54,6 +53,7 @@ public class ModularUIClient {
         modBus.addListener(this::registerScreens);
         modBus.addListener(this::onRegisterClientTooltipComponents);
         modBus.addListener(this::onRegisterAssetReloadListeners);
+        modBus.addListener(MuiPipelines::register);
 
         IEventBus forgeBus = NeoForge.EVENT_BUS;
         forgeBus.addListener(this::onUnloadWorld);
@@ -68,12 +68,7 @@ public class ModularUIClient {
         TestHandler.onPreInit();
     }
 
-    protected void onInit(FMLCommonSetupEvent event) {
-        if (!ModularUI.isDataGen()) {
-            // enable stencil bits, must call on render thread
-            RenderSystem.recordRenderCall(() -> Minecraft.getInstance().getMainRenderTarget().enableStencil());
-        }
-    }
+    protected void onInit(FMLCommonSetupEvent event) {}
 
     @SuppressWarnings("deprecation")
     public void registerScreens(final RegisterMenuScreensEvent event) {
@@ -92,9 +87,8 @@ public class ModularUIClient {
         event.register(TooltipComponentIcon.class, TooltipComponentIcon::clientComponent);
     }
 
-    public void onRegisterAssetReloadListeners(RegisterClientReloadListenersEvent event) {
-        event.registerReloadListener(ThemeManager.INSTANCE);
-        event.registerReloadListener(new GuiSpriteManager(Minecraft.getInstance().getTextureManager()));
+    public void onRegisterAssetReloadListeners(AddClientReloadListenersEvent event) {
+        event.addListener(ModularUI.id("themes"), ThemeManager.INSTANCE);
     }
 
     private void onUnloadWorld(LevelEvent.Unload event) {

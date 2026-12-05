@@ -45,12 +45,10 @@ public class ContainerScreenWrapper extends AbstractContainerScreen<ModularConta
     }
 
     @Override
-    public void renderBackground(@NotNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTick) {
-        handleDrawBackground(guiGraphics, mouseX, mouseY, partialTick, super::renderBackground);
+    public void extractBackground(@NotNull GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY,
+                                  float partialTick) {
+        handleDrawBackground(guiGraphics, mouseX, mouseY, partialTick, super::extractBackground);
     }
-
-    @Override
-    protected void renderBg(@NotNull GuiGraphicsExtractor guiGraphics, float partialTick, int mouseX, int mouseY) {}
 
     @Override
     public @NotNull ModularScreen screen() {

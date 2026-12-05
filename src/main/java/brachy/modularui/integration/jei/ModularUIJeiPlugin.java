@@ -7,7 +7,6 @@ import brachy.modularui.screen.ContainerScreenWrapper;
 import brachy.modularui.screen.ScreenWrapper;
 import brachy.modularui.test.TestRecipeViewerGuis;
 
-import org.jspecify.annotations.NullMarked;
 import net.minecraft.resources.Identifier;
 
 import lombok.Getter;
@@ -21,6 +20,7 @@ import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.IRecipeTransferRegistration;
 import mezz.jei.api.runtime.IJeiRuntime;
+import org.jspecify.annotations.NullMarked;
 
 import javax.annotation.ParametersAreNonnullByDefault;
 
@@ -46,7 +46,7 @@ public class ModularUIJeiPlugin implements IModPlugin {
         return switch (slotRole) {
             case INPUT -> RecipeIngredientRole.INPUT;
             case OUTPUT -> RecipeIngredientRole.OUTPUT;
-            case CATALYST -> RecipeIngredientRole.CATALYST;
+            case CATALYST -> RecipeIngredientRole.CRAFTING_STATION;
             case RENDER_ONLY -> RecipeIngredientRole.RENDER_ONLY;
         };
     }

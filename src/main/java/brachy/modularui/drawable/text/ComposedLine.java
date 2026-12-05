@@ -4,6 +4,7 @@ import brachy.modularui.api.IThemeApi;
 import brachy.modularui.api.drawable.IHoverable;
 import brachy.modularui.api.drawable.IIcon;
 import brachy.modularui.api.drawable.ITextLine;
+import brachy.modularui.drawable.GuiDraw;
 import brachy.modularui.screen.viewport.GuiContext;
 
 import net.minecraft.client.gui.Font;
@@ -41,7 +42,7 @@ public class ComposedLine implements ITextLine {
         for (Object o : this.elements) {
             if (o instanceof FormattedCharSequence s) {
                 float drawY = getHeight(font) / 2f - font.lineHeight / 2f;
-                context.getGraphics().drawString(font, s, x, y + drawY, color, shadow);
+                GuiDraw.drawText(context.getGraphics(), font, s, x, y + drawY, color, shadow);
                 x += font.width(s);
             } else if (o instanceof IIcon icon) {
                 float drawY = getHeight(font) / 2f - icon.getHeight() / 2f;

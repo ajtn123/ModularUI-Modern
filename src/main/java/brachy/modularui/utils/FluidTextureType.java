@@ -1,46 +1,42 @@
 package brachy.modularui.utils;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.block.FluidModel;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.resources.Identifier;
-import net.minecraft.world.inventory.InventoryMenu;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.world.level.material.Fluid;
 import net.neoforged.neoforge.fluids.FluidStack;
 
-import java.util.function.BiFunction;
+import java.util.function.Function;
 
+/**
+ * Selects one of the sprites of a fluid. Since Minecraft 26.1 fluid textures come from the fluid's model rather than
+ * from the client fluid type extensions.
+ */
 public enum FluidTextureType {
 
-    STILL((fluidTypeExtensions, fluidStack) -> {
-        if (!fluidStack.isEmpty()) return fluidTypeExtensions.getStillTexture(fluidStack);
-        else return fluidTypeExtensions.getStillTexture();
-    }),
-    FLOWING((fluidTypeExtensions, fluidStack) -> {
-        if (!fluidStack.isEmpty()) return fluidTypeExtensions.getFlowingTexture(fluidStack);
-        else return fluidTypeExtensions.getFlowingTexture();
-    }),
-    OVERLAY((fluidTypeExtensions, fluidStack) -> {
-        if (!fluidStack.isEmpty()) return fluidTypeExtensions.getOverlayTexture(fluidStack);
-        else return fluidTypeExtensions.getOverlayTexture();
-    });
+    STILL(FluidModel::stillMaterial),
+    FLOWING(FluidModel::flowingMaterial),
+    OVERLAY(FluidModel::overlayMaterial);
 
-    private static final Identifier WATER_STILL = Identifier.withDefaultNamespace("block/water_still");
+    private final Function<FluidModel, Material.Baked> mapper;
 
-    private final BiFunction<IClientFluidTypeExtensions, FluidStack, Identifier> mapper;
-
-    FluidTextureType(BiFunction<IClientFluidTypeExtensions, FluidStack, Identifier> mapper) {
+    FluidTextureType(Function<FluidModel, Material.Baked> mapper) {
         this.mapper = mapper;
     }
 
-    public TextureAtlasSprite map(IClientFluidTypeExtensions fluidTypeExtensions) {
-        return map(fluidTypeExtensions, FluidStack.EMPTY);
+    public TextureAtlasSprite map(FluidStack fluidStack) {
+        return map(fluidStack.getFluid());
     }
 
-    public TextureAtlasSprite map(IClientFluidTypeExtensions fluidTypeExtensions, FluidStack fluidStack) {
-        Identifier texture = mapper.apply(fluidTypeExtensions, fluidStack);
-        if (texture == null) texture = STILL.mapper.apply(fluidTypeExtensions, fluidStack);
-        if (texture == null) texture = WATER_STILL;
-
-        return Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(texture);
+    /**
+     * @return the sprite of this type, or the still sprite if the fluid has no sprite of this type
+     */
+    public TextureAtlasSprite map(Fluid fluid) {
+        FluidModel model = Minecraft.getInstance().getModelManager().getFluidStateModelSet()
+                .get(fluid.defaultFluidState());
+        Material.Baked material = this.mapper.apply(model);
+        if (material == null) material = model.stillMaterial();
+        return material.sprite();
     }
 }

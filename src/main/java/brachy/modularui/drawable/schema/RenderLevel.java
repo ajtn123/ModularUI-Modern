@@ -1,6 +1,5 @@
 package brachy.modularui.drawable.schema;
 
-import org.jspecify.annotations.NullMarked;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -28,6 +27,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.List;
 

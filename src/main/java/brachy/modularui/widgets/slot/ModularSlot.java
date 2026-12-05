@@ -17,7 +17,6 @@ import net.neoforged.neoforge.items.wrapper.PlayerInvWrapper;
 import net.neoforged.neoforge.items.wrapper.PlayerMainInvWrapper;
 import net.neoforged.neoforge.items.wrapper.PlayerOffhandInvWrapper;
 
-import com.mojang.datafixers.util.Pair;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.ApiStatus;
@@ -156,7 +155,7 @@ public class ModularSlot extends SlotItemHandler {
     public void onCraftShiftClick(Player playerIn, ItemStack itemStack) {}
 
     @Override
-    public @Nullable Pair<Identifier, Identifier> getNoItemIcon() {
+    public @Nullable Identifier getNoItemIcon() {
         return null;
     }
 

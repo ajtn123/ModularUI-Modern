@@ -2,14 +2,10 @@ package brachy.modularui.test;
 
 import brachy.modularui.ModularUI;
 import brachy.modularui.api.widget.IWidget;
-import brachy.modularui.integration.emi.recipe.ModularUIEmiCategory;
-import brachy.modularui.integration.emi.recipe.ModularUIEmiRecipe;
 import brachy.modularui.integration.jei.ModularUIJeiPlugin;
 import brachy.modularui.integration.jei.recipe.ModularUIJeiCategory;
 import brachy.modularui.integration.recipeviewer.RecipeSlotRole;
 import brachy.modularui.integration.recipeviewer.handlers.IngredientProvider;
-import brachy.modularui.integration.rei.recipe.ModularUIReiCategory;
-import brachy.modularui.integration.rei.recipe.ModularUIReiDisplay;
 import brachy.modularui.screen.ModularPanel;
 import brachy.modularui.utils.handlers.fluid.EmptyFluidTank;
 import brachy.modularui.utils.handlers.fluid.IMultiTankFluidHandler;
@@ -28,20 +24,6 @@ import net.neoforged.neoforge.fluids.IFluidTank;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 import net.neoforged.neoforge.items.wrapper.EmptyItemHandler;
 
-import dev.emi.emi.api.EmiApi;
-import dev.emi.emi.api.EmiRegistry;
-import dev.emi.emi.api.recipe.EmiRecipeCategory;
-import dev.emi.emi.api.stack.EmiIngredient;
-import dev.emi.emi.api.stack.EmiStack;
-import lombok.Getter;
-import me.shedaniel.rei.api.client.gui.Renderer;
-import me.shedaniel.rei.api.client.registry.category.CategoryRegistry;
-import me.shedaniel.rei.api.client.registry.display.DisplayRegistry;
-import me.shedaniel.rei.api.client.view.ViewSearchBuilder;
-import me.shedaniel.rei.api.common.category.CategoryIdentifier;
-import me.shedaniel.rei.api.common.entry.EntryIngredient;
-import me.shedaniel.rei.api.common.util.EntryIngredients;
-import me.shedaniel.rei.api.common.util.EntryStacks;
 import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
 import mezz.jei.api.neoforge.NeoForgeTypes;
 import mezz.jei.api.recipe.IFocusGroup;
@@ -53,10 +35,8 @@ import mezz.jei.api.registration.IRecipeRegistration;
 import org.jetbrains.annotations.NotNullByDefault;
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
-import java.util.function.Supplier;
 
 @NotNullByDefault
 public class TestRecipeViewerGuis {
@@ -124,52 +104,8 @@ public class TestRecipeViewerGuis {
     }
 
     public static void openTestRecipeViewerCategory() {
-        if (ModularUI.Mods.EMI.isLoaded()) {
-            EMI.openRecipeCategory();
-        } else if (ModularUI.Mods.REI.isLoaded()) {
-            REI.openRecipeCategory();
-        } else if (ModularUI.Mods.JEI.isLoaded()) {
+        if (ModularUI.Mods.JEI.isLoaded()) {
             JEI.openRecipeCategory();
-        }
-    }
-
-    public static class EMI {
-
-        public static final EmiRecipeCategory CATEGORY = new ModularUIEmiCategory(ModularUI.id("machine"),
-                EmiStack.of(TestRegistration.TEST_MACHINE_BLOCK_ITEM.get()));
-
-        public static void openRecipeCategory() {
-            EmiApi.displayRecipeCategory(CATEGORY);
-        }
-
-        public static void register(EmiRegistry registry) {
-            registry.addCategory(CATEGORY);
-            TestMachine.Recipes.list.stream()
-                    .map(r -> new RecipeDisplay(() -> buildViewerUI(r), r))
-                    .forEach(registry::addRecipe);
-        }
-
-        public static class RecipeDisplay extends ModularUIEmiRecipe {
-
-            private final TestMachine.Recipe recipe;
-            @Getter
-            private final List<EmiIngredient> inputs = new ArrayList<>();
-            @Getter
-            private final List<EmiStack> outputs = new ArrayList<>();
-
-            public RecipeDisplay(Supplier<IWidget> widgetSupplier, TestMachine.Recipe recipe) {
-                super(recipe.id, widgetSupplier);
-                this.recipe = recipe;
-                recipe.inItems.stream().map(EmiStack::of).forEach(inputs::add);
-                recipe.outItems.stream().map(EmiStack::of).forEach(outputs::add);
-
-                calculateSize();
-            }
-
-            @Override
-            public EmiRecipeCategory getCategory() {
-                return CATEGORY;
-            }
         }
     }
 
@@ -230,66 +166,6 @@ public class TestRecipeViewerGuis {
             @Override
             public @Nullable Identifier getRegistryName(TestMachine.Recipe recipe) {
                 return recipe.id;
-            }
-        }
-    }
-
-    public static class REI {
-
-        public static final CategoryIdentifier<RecipeDisplay> CATEGORY = CategoryIdentifier.of(ModularUI.id("machine"));
-
-        public static void openRecipeCategory() {
-            ViewSearchBuilder.builder().addCategory(CATEGORY).open();
-        }
-
-        public static void registerCategory(CategoryRegistry registry) {
-            registry.add(new RecipeCategory());
-            registry.addWorkstations(CATEGORY, EntryStacks.of(TestRegistration.TEST_MACHINE_BLOCK_ITEM.get()));
-        }
-
-        public static void registerDisplay(DisplayRegistry registry) {
-            TestMachine.Recipes.list.stream()
-                    .map(r -> new RecipeDisplay(() -> buildViewerUI(r), r))
-                    .forEach(registry::add);
-        }
-
-        public static class RecipeDisplay extends ModularUIReiDisplay {
-
-            private final TestMachine.Recipe recipe;
-            @Getter
-            private final List<EntryIngredient> inputEntries = new ArrayList<>();
-            @Getter
-            private final List<EntryIngredient> outputEntries = new ArrayList<>();
-
-            public RecipeDisplay(Supplier<IWidget> recipeUI, TestMachine.Recipe recipe) {
-                super(recipe.id, recipeUI, CATEGORY);
-                this.recipe = recipe;
-                recipe.inItems.stream().map(EntryIngredients::of).forEach(inputEntries::add);
-                recipe.outItems.stream().map(EntryIngredients::of).forEach(outputEntries::add);
-
-                calculateSize();
-            }
-        }
-
-        public static class RecipeCategory extends ModularUIReiCategory<RecipeDisplay> {
-
-            protected RecipeCategory() {
-                super();
-            }
-
-            @Override
-            public CategoryIdentifier<RecipeDisplay> getCategoryIdentifier() {
-                return CATEGORY;
-            }
-
-            @Override
-            public Renderer getIcon() {
-                return EntryStacks.of(TestRegistration.TEST_MACHINE_BLOCK_ITEM.get());
-            }
-
-            @Override
-            public int getMaxDisplayHeight() {
-                return 108;
             }
         }
     }

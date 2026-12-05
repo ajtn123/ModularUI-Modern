@@ -36,7 +36,8 @@ public class TiledUITexture extends UITexture {
             super.draw(context, x, y, width, height);
             return;
         }
-        GuiDraw.drawTiledTexture(context.getGraphics(), this.location, x, y, width, height, this.u0, this.v0, this.u1, this.v1, this.imageWidth, this.imageHeight);
+        GuiDraw.drawTiledTexture(context.getGraphics(), this.location, x, y, width, height, this.u0, this.v0, this.u1,
+                this.v1, this.imageWidth, this.imageHeight);
     }
 
     @Override

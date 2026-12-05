@@ -105,16 +105,21 @@ public class AdaptableUITexture extends UITexture {
             GuiDraw.drawTexture(graphics, x1 - this.br, y1 - this.bb, x1, y1, uInnerEnd, vInnerEnd, this.u1, this.v1);
 
             // left border
-            GuiDraw.drawTexture(graphics, x, y + this.bt, x + this.bl, y1 - this.bb, this.u0, vInnerStart, uInnerStart, vInnerEnd);
+            GuiDraw.drawTexture(graphics, x, y + this.bt, x + this.bl, y1 - this.bb, this.u0, vInnerStart, uInnerStart,
+                    vInnerEnd);
             // top border
-            GuiDraw.drawTexture(graphics, x + this.bl, y, x1 - this.br, y + this.bt, uInnerStart, this.v0, uInnerEnd, vInnerStart);
+            GuiDraw.drawTexture(graphics, x + this.bl, y, x1 - this.br, y + this.bt, uInnerStart, this.v0, uInnerEnd,
+                    vInnerStart);
             // right border
-            GuiDraw.drawTexture(graphics, x1 - this.br, y + this.bt, x1, y1 - this.bb, uInnerEnd, vInnerStart, this.u1, vInnerEnd);
+            GuiDraw.drawTexture(graphics, x1 - this.br, y + this.bt, x1, y1 - this.bb, uInnerEnd, vInnerStart, this.u1,
+                    vInnerEnd);
             // bottom border
-            GuiDraw.drawTexture(graphics, x + this.bl, y1 - this.bb, x1 - this.br, y1, uInnerStart, vInnerEnd, uInnerEnd, this.v1);
+            GuiDraw.drawTexture(graphics, x + this.bl, y1 - this.bb, x1 - this.br, y1, uInnerStart, vInnerEnd,
+                    uInnerEnd, this.v1);
 
             // center
-            GuiDraw.drawTexture(graphics, x + this.bl, y + this.bt, x1 - this.br, y1 - this.bb, uInnerStart, vInnerStart, uInnerEnd, vInnerEnd);
+            GuiDraw.drawTexture(graphics, x + this.bl, y + this.bt, x1 - this.br, y1 - this.bb, uInnerStart,
+                    vInnerStart, uInnerEnd, vInnerEnd);
         }
     }
 
@@ -122,7 +127,8 @@ public class AdaptableUITexture extends UITexture {
         GuiGraphicsExtractor graphics = context.getGraphics();
 
         if (this.bl <= 0 && this.bt <= 0 && this.br <= 0 && this.bb <= 0) {
-            GuiDraw.drawTiledTexture(graphics, this.location, x, y, width, height, this.u0, this.v0, this.u1, this.v1, this.imageWidth, this.imageHeight);
+            GuiDraw.drawTiledTexture(graphics, this.location, x, y, width, height, this.u0, this.v0, this.u1, this.v1,
+                    this.imageWidth, this.imageHeight);
             return;
         }
         GuiDraw.setTexture(this.location);
@@ -138,39 +144,55 @@ public class AdaptableUITexture extends UITexture {
 
         if ((this.bl > 0 || this.br > 0) && this.bt <= 0 && this.bb <= 0) {
             // left border
-            GuiDraw.drawTiledTexture(graphics, x, y, this.bl, height, this.u0, this.v0, uInnerStart, this.v1, this.bl, th);
+            GuiDraw.drawTiledTexture(graphics, x, y, this.bl, height, this.u0, this.v0, uInnerStart, this.v1, this.bl,
+                    th);
             // right border
-            GuiDraw.drawTiledTexture(graphics, x1 - this.br, y, this.br, height, uInnerEnd, this.v0, this.u1, this.v1, this.br, th);
+            GuiDraw.drawTiledTexture(graphics, x1 - this.br, y, this.br, height, uInnerEnd, this.v0, this.u1, this.v1,
+                    this.br, th);
             // center
-            GuiDraw.drawTiledTexture(graphics, x + this.bl, y, width - this.bl - this.br, height, uInnerStart, this.v0, uInnerEnd, this.v1, tw - this.bl - this.br, th);
+            GuiDraw.drawTiledTexture(graphics, x + this.bl, y, width - this.bl - this.br, height, uInnerStart, this.v0,
+                    uInnerEnd, this.v1, tw - this.bl - this.br, th);
         } else if (this.bl <= 0 && this.br <= 0) {
             // top border
-            GuiDraw.drawTiledTexture(graphics, x, y, width, this.bt, this.u0, this.v0, this.u1, vInnerStart, tw, this.bt);
+            GuiDraw.drawTiledTexture(graphics, x, y, width, this.bt, this.u0, this.v0, this.u1, vInnerStart, tw,
+                    this.bt);
             // bottom border
-            GuiDraw.drawTiledTexture(graphics, x, y1 - this.bb, width, this.bb, this.u0, vInnerEnd, this.u1, this.v1, tw, this.bb);
+            GuiDraw.drawTiledTexture(graphics, x, y1 - this.bb, width, this.bb, this.u0, vInnerEnd, this.u1, this.v1,
+                    tw, this.bb);
             // center
-            GuiDraw.drawTiledTexture(graphics, x, y + this.bt, width, height - this.bt - this.bb, this.u0, vInnerStart, this.u1, vInnerEnd, tw, th - this.bt - this.bb);
+            GuiDraw.drawTiledTexture(graphics, x, y + this.bt, width, height - this.bt - this.bb, this.u0, vInnerStart,
+                    this.u1, vInnerEnd, tw, th - this.bt - this.bb);
         } else {
             // top left corner
-            GuiDraw.drawTiledTexture(graphics, x, y, this.bl, this.bt, this.u0, this.v0, uInnerStart, vInnerStart, this.bl, this.bt);
+            GuiDraw.drawTiledTexture(graphics, x, y, this.bl, this.bt, this.u0, this.v0, uInnerStart, vInnerStart,
+                    this.bl, this.bt);
             // top right corner
-            GuiDraw.drawTiledTexture(graphics, x1 - this.br, y, this.br, this.bt, uInnerEnd, this.v0, this.u1, vInnerStart, this.br, this.bt);
+            GuiDraw.drawTiledTexture(graphics, x1 - this.br, y, this.br, this.bt, uInnerEnd, this.v0, this.u1,
+                    vInnerStart, this.br, this.bt);
             // bottom left corner
-            GuiDraw.drawTiledTexture(graphics, x, y1 - this.bb, this.bl, this.bb, this.u0, vInnerEnd, uInnerStart, this.v1, this.bl, this.bb);
+            GuiDraw.drawTiledTexture(graphics, x, y1 - this.bb, this.bl, this.bb, this.u0, vInnerEnd, uInnerStart,
+                    this.v1, this.bl, this.bb);
             // bottom right corner
-            GuiDraw.drawTiledTexture(graphics, x1 - this.br, y1 - this.bb, this.br, this.bb, uInnerEnd, vInnerEnd, this.u1, this.v1, this.br, this.bb);
+            GuiDraw.drawTiledTexture(graphics, x1 - this.br, y1 - this.bb, this.br, this.bb, uInnerEnd, vInnerEnd,
+                    this.u1, this.v1, this.br, this.bb);
 
             // left border
-            GuiDraw.drawTiledTexture(graphics, x, y + this.bt, this.bl, height - this.bt - this.bb, this.u0, vInnerStart, uInnerStart, vInnerEnd, this.bl, th - this.bt - this.bb);
+            GuiDraw.drawTiledTexture(graphics, x, y + this.bt, this.bl, height - this.bt - this.bb, this.u0,
+                    vInnerStart, uInnerStart, vInnerEnd, this.bl, th - this.bt - this.bb);
             // top border
-            GuiDraw.drawTiledTexture(graphics, x + this.bl, y, width - this.bl - this.br, this.bt, uInnerStart, this.v0, uInnerEnd, vInnerStart, tw - this.bl - this.bb, this.bt);
+            GuiDraw.drawTiledTexture(graphics, x + this.bl, y, width - this.bl - this.br, this.bt, uInnerStart, this.v0,
+                    uInnerEnd, vInnerStart, tw - this.bl - this.bb, this.bt);
             // right border
-            GuiDraw.drawTiledTexture(graphics, x1 - this.br, y + this.bt, this.br, height - this.bt - this.bb, uInnerEnd, vInnerStart, this.u1, vInnerEnd, this.br, th - this.bt - this.bb);
+            GuiDraw.drawTiledTexture(graphics, x1 - this.br, y + this.bt, this.br, height - this.bt - this.bb,
+                    uInnerEnd, vInnerStart, this.u1, vInnerEnd, this.br, th - this.bt - this.bb);
             // bottom border
-            GuiDraw.drawTiledTexture(graphics, x + this.bl, y1 - this.bb, width - this.bl - this.br, this.bb, uInnerStart, vInnerEnd, uInnerEnd, this.v1, tw - this.bl - this.br, this.bb);
+            GuiDraw.drawTiledTexture(graphics, x + this.bl, y1 - this.bb, width - this.bl - this.br, this.bb,
+                    uInnerStart, vInnerEnd, uInnerEnd, this.v1, tw - this.bl - this.br, this.bb);
 
             // center
-            GuiDraw.drawTiledTexture(graphics, x + this.bl, y + this.bt, width - this.bl - this.br, height - this.bt - this.bb, uInnerStart, vInnerStart, uInnerEnd, vInnerEnd, tw - this.bl - this.br, th - this.bt - this.bb);
+            GuiDraw.drawTiledTexture(graphics, x + this.bl, y + this.bt, width - this.bl - this.br,
+                    height - this.bt - this.bb, uInnerStart, vInnerStart, uInnerEnd, vInnerEnd, tw - this.bl - this.br,
+                    th - this.bt - this.bb);
         }
     }
 

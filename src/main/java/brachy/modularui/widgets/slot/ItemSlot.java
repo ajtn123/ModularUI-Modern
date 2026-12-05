@@ -29,7 +29,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
-import com.mojang.blaze3d.platform.Lighting;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.NotNull;
@@ -93,7 +92,6 @@ public class ItemSlot extends Widget<ItemSlot> implements IVanillaSlot, Interact
     @Override
     public void draw(ModularGuiContext context, WidgetThemeEntry<?> widgetTheme) {
         if (this.syncHandler == null) return;
-        Lighting.setupFor3DItems();
         drawSlot(context, getSlot());
         drawOverlay(context);
     }
@@ -258,7 +256,7 @@ public class ItemSlot extends Widget<ItemSlot> implements IVanillaSlot, Interact
 
                     int maxSize = Math.min(slotStack.getMaxStackSize(), slot.getMaxStackSize(slotStack));
                     amount = slot.getItem().getCount();
-                    amount += AbstractContainerMenu.getQuickCraftPlaceCount(acc.getQuickCraftSlots(),
+                    amount += AbstractContainerMenu.getQuickCraftPlaceCount(acc.getQuickCraftSlots().size(),
                             acc.getQuickCraftingType(), slotStack);
                     if (amount > maxSize) {
                         amount = maxSize;
@@ -274,7 +272,7 @@ public class ItemSlot extends Widget<ItemSlot> implements IVanillaSlot, Interact
         // makes sure items of different layers don't interfere with each other visually
         float z = context.getCurrentDrawingZ() + 100;
         context.graphicsPose().pushMatrix();
-        context.graphicsPose().translate(0, 0, z);
+        context.graphicsPose().translate(0, 0);
 
         if (!doDrawItem) {
             if (isDragPreview) {
@@ -284,7 +282,7 @@ public class ItemSlot extends Widget<ItemSlot> implements IVanillaSlot, Interact
             if (!slotStack.isEmpty()) {
                 // render the item itself
 
-                context.getGraphics().renderItem(slotStack, 1, 1);
+                context.getGraphics().item(slotStack, 1, 1);
                 if (amount < 0) {
                     amount = slotStack.getCount();
                 }
@@ -292,7 +290,7 @@ public class ItemSlot extends Widget<ItemSlot> implements IVanillaSlot, Interact
 
                 // count of 1 is required to not render the amount overlay
                 // render other overlays like durability bar
-                context.getGraphics().renderItemDecorations(((ScreenAccessor) screen).getFont(),
+                context.getGraphics().itemDecorations(((ScreenAccessor) screen).getFont(),
                         slotStack.copyWithCount(1), 1, 1, null);
             }
         }

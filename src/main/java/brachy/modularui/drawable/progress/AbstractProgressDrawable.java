@@ -19,9 +19,22 @@ public abstract class AbstractProgressDrawable<D extends AbstractProgressDrawabl
         if (this.filledTexture == null) return;
         float p = getCurrentProgress(width, height);
         if (p == 0f) return;
-        if (p < 1f) pushProgressStencil(p, context, x, y, width, height, widgetTheme);
+        if (p >= 1f) {
+            getFilledTexture().draw(context, x, y, width, height, widgetTheme);
+            return;
+        }
+        drawPartialFill(p, context, x, y, width, height, widgetTheme);
+    }
+
+    /**
+     * Draws the filled texture for a progress below 1. The default clips the texture with
+     * {@link #pushProgressStencil}.
+     */
+    protected void drawPartialFill(float progress, GuiContext context, int x, int y, int width, int height,
+                                   WidgetTheme widgetTheme) {
+        pushProgressStencil(progress, context, x, y, width, height, widgetTheme);
         getFilledTexture().draw(context, x, y, width, height, widgetTheme);
-        if (p < 1f) context.getStencil().pop();
+        context.getStencil().pop();
     }
 
     protected abstract void pushProgressStencil(float progress, GuiContext context, int x, int y, int width, int height,

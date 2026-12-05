@@ -9,7 +9,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.common.SoundAction;
 import net.neoforged.neoforge.common.SoundActions;
 import net.neoforged.neoforge.fluids.FluidActionResult;
@@ -160,7 +159,7 @@ public class FluidSlotSyncHandler extends ValueSyncHandler<RegistryFriendlyByteB
     private void tryClickContainer(MouseData mouseData) {
         Player player = getSyncManager().getPlayer();
         ItemStack currentStack = player.containerMenu.getCarried();
-        if (currentStack.getCapability(Capabilities.FluidHandler.ITEM) == null) {
+        if (net.neoforged.neoforge.fluids.FluidUtil.getFluidHandler(currentStack).orElse(null) == null) {
             return;
         }
 
@@ -245,7 +244,8 @@ public class FluidSlotSyncHandler extends ValueSyncHandler<RegistryFriendlyByteB
         Player player = getSyncManager().getPlayer();
         ItemStack currentStack = player.containerMenu.getCarried();
         FluidStack currentFluid = this.fluidTank.getFluid();
-        IFluidHandlerItem fluidHandlerItem = currentStack.getCapability(Capabilities.FluidHandler.ITEM);
+        IFluidHandlerItem fluidHandlerItem = net.neoforged.neoforge.fluids.FluidUtil.getFluidHandler(currentStack)
+                .orElse(null);
 
         if (mouseData.isLeftMouseButton()) {
             if (this.canFillSlot) {
@@ -329,7 +329,7 @@ public class FluidSlotSyncHandler extends ValueSyncHandler<RegistryFriendlyByteB
         Player player = getSyncManager().getPlayer();
         ItemStack currentStack = player.containerMenu.getCarried();
         if (currentStack.getCount() != 1) return;
-        if (currentStack.getCapability(Capabilities.FluidHandler.ITEM) == null) return;
+        if (net.neoforged.neoforge.fluids.FluidUtil.getFluidHandler(currentStack).orElse(null) == null) return;
 
         int amount = 1;
         if (mouseData.shift()) amount *= 10;

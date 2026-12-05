@@ -30,14 +30,13 @@ import brachy.modularui.widgets.slot.ModularSlot;
 import brachy.modularui.widgets.slot.SlotGroup;
 
 import net.minecraft.client.Minecraft;
-import org.lwjgl.glfw.GLFW;
-import net.minecraft.client.input.MouseButtonInfo;
-import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
@@ -58,6 +57,7 @@ import lombok.Getter;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.UnmodifiableView;
+import org.lwjgl.glfw.GLFW;
 
 import java.util.Collections;
 import java.util.List;
@@ -447,7 +447,8 @@ public class ClientScreenHandler {
                     Color.withAlpha(color, (int) (endAlpha * alpha)));
             // noinspection removal,UnstableApiUsage
             NeoForge.EVENT_BUS.post(new ScreenEvent.Render.Background(screen, guiGraphics,
-                    defaultContext.getAbsMouseX(), defaultContext.getAbsMouseY(), defaultContext.getRenderPartialTicks()));
+                    defaultContext.getAbsMouseX(), defaultContext.getAbsMouseY(),
+                    defaultContext.getRenderPartialTicks()));
         }
     }
 
@@ -460,7 +461,8 @@ public class ClientScreenHandler {
         }
     }
 
-    public static void drawScreenInternal(GuiGraphicsExtractor graphics, ModularScreen muiScreen, Screen mcScreen, int mouseX,
+    public static void drawScreenInternal(GuiGraphicsExtractor graphics, ModularScreen muiScreen, Screen mcScreen,
+                                          int mouseX,
                                           int mouseY, float partialTicks) {
         Stencil.reset();
         muiScreen.getContext().reset();
@@ -473,7 +475,8 @@ public class ClientScreenHandler {
         muiScreen.getContext().getStencil().pop();
     }
 
-    public static void drawContainer(GuiGraphicsExtractor graphics, ModularScreen muiScreen, AbstractContainerScreen<?> mcScreen,
+    public static void drawContainer(GuiGraphicsExtractor graphics, ModularScreen muiScreen,
+                                     AbstractContainerScreen<?> mcScreen,
                                      int mouseX, int mouseY, float partialTicks) {
         AbstractContainerScreenAccessor acc = (AbstractContainerScreenAccessor) mcScreen;
 

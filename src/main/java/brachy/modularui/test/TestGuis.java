@@ -19,6 +19,7 @@ import brachy.modularui.drawable.UITexture;
 import brachy.modularui.drawable.graph.GraphDrawable;
 import brachy.modularui.drawable.progress.CircularProgressDrawable;
 import brachy.modularui.drawable.progress.ProgressDrawable;
+import brachy.modularui.drawable.render.MuiPipelines;
 import brachy.modularui.factory.ClientGUI;
 import brachy.modularui.screen.CustomModularScreen;
 import brachy.modularui.screen.ModularPanel;
@@ -29,7 +30,6 @@ import brachy.modularui.utils.Color;
 import brachy.modularui.utils.ColorShade;
 import brachy.modularui.utils.Interpolation;
 import brachy.modularui.utils.Interpolations;
-import brachy.modularui.drawable.render.MuiPipelines;
 import brachy.modularui.utils.math.DAM;
 import brachy.modularui.value.BoolValue;
 import brachy.modularui.value.DoubleValue;
@@ -56,8 +56,8 @@ import brachy.modularui.widgets.menu.DropdownWidget;
 import brachy.modularui.widgets.textfield.TextFieldWidget;
 
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.util.Util;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -315,8 +315,8 @@ public class TestGuis extends CustomModularScreen {
      * e) -> {
      * // TODO the drawable doesnt seem to update the rotation
      * float scale = 0.9f;
-     * graphics.pose().scale(scale, scale, scale);
-     * graphics.pose().translate(0, 7, 0);
+     * graphics.pose().scale(scale, scale);
+     * graphics.pose().translate(0, 7);
      * //graphics.pose().rotate(35, 1, 0, 0);
      * //graphics.pose().rotate(360 * (Util.getMillis() % period) / period, 0, 1, 0);
      * }, null);

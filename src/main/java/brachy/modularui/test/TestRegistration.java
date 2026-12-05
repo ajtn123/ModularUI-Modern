@@ -2,6 +2,7 @@ package brachy.modularui.test;
 
 import brachy.modularui.ModularUI;
 
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTabs;
@@ -12,11 +13,11 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
-import net.neoforged.neoforge.items.ItemStackHandler;
 import net.neoforged.neoforge.registries.DeferredBlock;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
+import net.neoforged.neoforge.transfer.item.ItemAccessItemHandler;
 
 import java.util.function.Function;
 
@@ -37,13 +38,13 @@ public class TestRegistration {
 
     public static final DeferredItem<TestItem> TEST_ITEM = ITEMS.registerItem("test_item", testItemFactory());
 
-    public static final DeferredBlock<TestBlock> TEST_BLOCK = BLOCKS.register("test_block", () -> new TestBlock(TestBlockEntity::new));
+    public static final DeferredBlock<TestBlock> TEST_BLOCK = BLOCKS.registerBlock("test_block", props -> new TestBlock(props, TestBlockEntity::new));
     public static final DeferredItem<BlockItem> TEST_BLOCK_ITEM = ITEMS.registerSimpleBlockItem(TEST_BLOCK);
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TestBlockEntity>> TEST_BLOCK_ENTITY = BLOCK_ENTITY_TYPES.register("test_block", () -> BlockEntityType.Builder.of(TestBlockEntity::new, TEST_BLOCK.get()).build(null));
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TestBlockEntity>> TEST_BLOCK_ENTITY = BLOCK_ENTITY_TYPES.register("test_block", () -> new BlockEntityType<>(TestBlockEntity::new, TEST_BLOCK.get()));
 
-    public static final DeferredBlock<TestBlock> TEST_MACHINE_BLOCK = BLOCKS.register("machine_block", () -> new TestBlock(TestMachine.BE::new));
-    public static final DeferredItem<BlockItem> TEST_MACHINE_BLOCK_ITEM = ITEMS.register("machine_block", () -> new BlockItem(TEST_MACHINE_BLOCK.get(), new Item.Properties()));
-    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TestMachine.BE>> TEST_MACHINE_BLOCK_ENTITY = BLOCK_ENTITY_TYPES.register("machine_block", () -> BlockEntityType.Builder.of(TestMachine.BE::new, TEST_MACHINE_BLOCK.get()).build(null));
+    public static final DeferredBlock<TestBlock> TEST_MACHINE_BLOCK = BLOCKS.registerBlock("machine_block", props -> new TestBlock(props, TestMachine.BE::new));
+    public static final DeferredItem<BlockItem> TEST_MACHINE_BLOCK_ITEM = ITEMS.registerSimpleBlockItem(TEST_MACHINE_BLOCK);
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<TestMachine.BE>> TEST_MACHINE_BLOCK_ENTITY = BLOCK_ENTITY_TYPES.register("machine_block", () -> new BlockEntityType<>(TestMachine.BE::new, TEST_MACHINE_BLOCK.get()));
     // @formatter:on
 
     @SubscribeEvent
@@ -55,17 +56,11 @@ public class TestRegistration {
 
     @SubscribeEvent
     public static void registerCapabilities(RegisterCapabilitiesEvent event) {
-        event.registerItem(Capabilities.ItemHandler.ITEM, (stack, ctx) -> {
-            return new ItemStackHandler(4);
-        }, TestRegistration.TEST_ITEM.get());
-        event.registerBlockEntity(Capabilities.ItemHandler.BLOCK, TestRegistration.TEST_MACHINE_BLOCK_ENTITY.get(),
-                (machine, dir) -> {
-                    return machine.getItemHandler();
-                });
-        event.registerBlockEntity(Capabilities.FluidHandler.BLOCK, TestRegistration.TEST_MACHINE_BLOCK_ENTITY.get(),
-                (machine, dir) -> {
-                    return machine.getFluidHandler();
-                });
+        // the test item keeps its four slots in the vanilla container component
+        event.registerItem(Capabilities.Item.ITEM,
+                (stack, access) -> new ItemAccessItemHandler(access, DataComponents.CONTAINER, 4),
+                TestRegistration.TEST_ITEM.get());
+        // TODO(26.1.2): expose the test machine's legacy item and fluid handlers through the transfer API
     }
 
     public static void register(IEventBus modBus) {

@@ -1,6 +1,7 @@
 package brachy.modularui.drawable.text;
 
 import brachy.modularui.api.drawable.ITextLine;
+import brachy.modularui.drawable.GuiDraw;
 import brachy.modularui.screen.viewport.GuiContext;
 
 import net.minecraft.client.gui.Font;
@@ -29,7 +30,7 @@ public class TextLine implements ITextLine {
     @Override
     public void draw(GuiContext context, Font font, float x, float y, int color, boolean shadow,
                      int availableWidth, int availableHeight) {
-        context.getGraphics().drawString(font, this.text, x, y, color, shadow);
+        GuiDraw.drawText(context.getGraphics(), font, this.text, x, y, color, shadow);
         this.lastX = x;
         this.lastY = y;
     }

@@ -32,7 +32,6 @@ import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import net.neoforged.neoforge.common.NeoForge;
 
-import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.serialization.Codec;
 import lombok.Getter;
 import lombok.Setter;
@@ -200,11 +199,9 @@ public class RichTooltip implements IRichTextBuilder<RichTooltip> {
 
         Rectangle area = determineTooltipArea(copy, context, renderer, screenWidth, screenHeight, mouseX, mouseY);
 
-        Lighting.setupForFlatItems();
-
         context.getGraphics().pose().pushMatrix();
         // Since we applied an offset to the mouse pos earlier, we need to correct it back, but only visually.
-        context.getGraphics().pose().translate(-screen.x, -screen.y, 400);
+        context.getGraphics().pose().translate(-screen.x, -screen.y);
         GuiDraw.drawTooltipBackground(context, stack, components, area.x, area.y, area.width, area.height, copy);
 
         // NeoForge.EVENT_BUS.post(new RenderTooltipEvent.PostBackground(stack, textLines, area.x, area.y,

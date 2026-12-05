@@ -1,9 +1,8 @@
 package brachy.modularui.utils;
 
-import brachy.modularui.drawable.GuiDraw;
-
 import brachy.modularui.ModularUI;
 import brachy.modularui.api.drawable.IInterpolation;
+import brachy.modularui.drawable.GuiDraw;
 import brachy.modularui.utils.serialization.codec.CodecUtil;
 
 import net.minecraft.util.Mth;

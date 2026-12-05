@@ -6,8 +6,8 @@ import brachy.modularui.theme.WidgetTheme;
 import brachy.modularui.utils.serialization.codec.CodecUtil;
 import brachy.modularui.utils.serialization.codec.MutableObjectCodec;
 
-import net.minecraft.util.Util;
 import net.minecraft.core.component.DataComponentPatch;
+import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.level.ItemLike;
@@ -48,7 +48,7 @@ public class ItemDrawable implements IDrawable {
     }
 
     public ItemDrawable(Ingredient ingredient) {
-        this(ingredient.getItems());
+        this(ingredient.items().map(ItemStack::new).toArray(ItemStack[]::new));
     }
 
     public ItemDrawable(ItemStack... items) {
@@ -101,7 +101,7 @@ public class ItemDrawable implements IDrawable {
     }
 
     public void ingredient(Ingredient ingredient) {
-        items(ingredient.getItems());
+        items(ingredient.items().map(ItemStack::new).toArray(ItemStack[]::new));
     }
 
     public ItemDrawable items(Collection<ItemStack> items) {

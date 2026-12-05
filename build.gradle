@@ -24,14 +24,18 @@ sourceSets {
     main.resources {
         srcDir 'src/generated/resources'
     }
-    // EMI has no Minecraft 26.1 release. Keep its integration in the tree for a later re-enable.
+    // EMI has no Minecraft 26.1 release, and REI 26.1 draws through its own GuiGraphics compatibility layer.
+    // Keep both integrations in the tree for a later re-enable. JEI is the pack's recipe viewer.
     main.java {
         exclude 'brachy/modularui/integration/emi/**'
         exclude 'brachy/modularui/core/mixins/emi/**'
+        exclude 'brachy/modularui/integration/rei/**'
+        exclude 'brachy/modularui/core/mixins/rei/**'
         // The world-in-GUI schema renderer needs a rewrite for the 26.1 renderer. Excluded until it is ported.
         exclude 'brachy/modularui/drawable/schema/**'
         exclude 'brachy/modularui/drawable/SchemaRenderer.java'
         exclude 'brachy/modularui/widgets/SchemaWidget.java'
+        exclude 'brachy/modularui/integration/embeddium/**'
     }
 
     client {

@@ -2,13 +2,13 @@ package brachy.modularui.drawable.graph;
 
 import brachy.modularui.api.GuiAxis;
 import brachy.modularui.drawable.GuiDraw;
+import brachy.modularui.drawable.render.MuiPipelines;
 import brachy.modularui.utils.Color;
 import brachy.modularui.utils.Interpolations;
-import brachy.modularui.drawable.render.MuiPipelines;
 import brachy.modularui.utils.math.DAM;
 
-import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.util.Mth;
 
 import lombok.Getter;

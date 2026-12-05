@@ -7,6 +7,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipComponent;
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.Event;
 import net.neoforged.bus.api.ICancellableEvent;
@@ -15,6 +16,7 @@ import net.neoforged.neoforge.client.event.RenderTooltipEvent;
 import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
@@ -92,15 +94,19 @@ public class RichTooltipEvent {
         }
     }
 
-    public static class Color extends RenderTooltipEvent.Color {
+    /**
+     * Fired before the background of a rich tooltip is drawn. Replaces the color event that NeoForge removed when
+     * vanilla tooltips moved to sprite backgrounds.
+     */
+    public static class Texture extends RenderTooltipEvent.Texture {
 
         @Getter
         private final IRichTextBuilder<?> tooltip;
 
-        public Color(@NotNull ItemStack stack, @NotNull GuiGraphicsExtractor graphics,
-                     int x, int y, @NotNull Font font, int background, int borderStart, int borderEnd,
-                     @NotNull List<ClientTooltipComponent> components, IRichTextBuilder<?> tooltip) {
-            super(stack, graphics, x, y, font, background, borderStart, borderEnd, components);
+        public Texture(@NotNull ItemStack stack, @NotNull GuiGraphicsExtractor graphics,
+                       int x, int y, @NotNull Font font, @NotNull List<ClientTooltipComponent> components,
+                       @Nullable Identifier texture, IRichTextBuilder<?> tooltip) {
+            super(stack, graphics, x, y, font, components, texture);
             this.tooltip = tooltip;
         }
     }

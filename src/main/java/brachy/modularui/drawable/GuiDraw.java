@@ -587,6 +587,17 @@ public class GuiDraw {
         textRenderer.setHardWrapOnBorder(true);
     }
 
+    /**
+     * Draws text at a position that may lie between pixels. {@link GuiGraphicsExtractor#text} only takes whole pixels.
+     */
+    public static void drawText(GuiGraphicsExtractor graphics, net.minecraft.client.gui.Font font,
+                                FormattedCharSequence text, float x, float y, int color, boolean shadow) {
+        graphics.pose().pushMatrix();
+        graphics.pose().translate(x, y);
+        graphics.text(font, text, 0, 0, color, shadow);
+        graphics.pose().popMatrix();
+    }
+
     @OnlyIn(Dist.CLIENT)
     public static void drawText(GuiGraphicsExtractor graphics, String text, float x, float y,
                                 float scale, int color, boolean shadow) {

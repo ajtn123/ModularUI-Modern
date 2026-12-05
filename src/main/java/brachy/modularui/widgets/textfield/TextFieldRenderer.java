@@ -148,7 +148,7 @@ public class TextFieldRenderer extends TextRenderer {
         y0 = (y0 - 1) / this.scale;
 
         graphics.pose().pushMatrix();
-        graphics.pose().scale(this.scale, this.scale, 1);
+        graphics.pose().scale(this.scale, this.scale);
         GuiDraw.drawRect(graphics, x0, y0, 0.6f, 9, this.cursorColor);
         graphics.pose().popMatrix();
     }

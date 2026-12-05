@@ -7,11 +7,12 @@ import brachy.modularui.screen.viewport.GuiContext;
 import brachy.modularui.theme.WidgetTheme;
 import brachy.modularui.utils.Color;
 
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.gui.render.TextureSetup;
+import net.minecraft.client.renderer.RenderPipelines;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import lombok.Getter;
+import org.joml.Matrix3x2f;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -55,9 +56,12 @@ public class GraphDrawable implements IDrawable {
                     this.view.getScreenHeight(), this.backgroundColor);
         }
 
-        var buffer = graphics.bufferSource().getBuffer(RenderType.guiOverlay());
-        // grid lines
-        drawGrid(graphics, buffer);
+        // grid lines and ticks may extend past the view, so their bounds include a margin
+        float margin = Math.max(this.majorTickLength, this.minorTickLength) + 1;
+        float bx0 = this.view.sx0 - margin, by0 = this.view.sy0 - margin;
+        float bx1 = this.view.sx0 + this.view.getScreenWidth() + margin;
+        float by1 = this.view.sy0 + this.view.getScreenHeight() + margin;
+        GuiDraw.submit(graphics, RenderPipelines.GUI, TextureSetup.noTexture(), bx0, by0, bx1, by1, this::drawGrid);
 
         var stencil = context.getStencil();
         stencil.push((int) this.view.sx0, (int) this.view.sy0, (int) (this.view.getScreenWidth() + 1),
@@ -68,8 +72,8 @@ public class GraphDrawable implements IDrawable {
         }
         stencil.pop();
         // axis ticks
-        buffer = graphics.bufferSource().getBuffer(RenderType.guiOverlay());
-        drawTicks(graphics, buffer);
+        GuiDraw.submit(graphics, RenderPipelines.GUI, TextureSetup.noTexture(), bx0, by0, bx1, by1,
+                this::drawTicks);
 
         // GuiDraw.drawBorderOutsideLTRB(graphics, this.view.sx0, this.view.sy0, this.view.sx1, this.view.sy1, 0.5f,
         // Color.BLACK.main);
@@ -77,13 +81,13 @@ public class GraphDrawable implements IDrawable {
         this.y.drawLabels(this.view, this.x, graphics);
     }
 
-    public void drawGrid(GuiGraphicsExtractor graphics, VertexConsumer buffer) {
+    public void drawGrid(VertexConsumer buffer, Matrix3x2f pose) {
         if (this.minorGridLineWidth > 0) {
             int r = Color.getRed(this.minorGridLineColor);
             int g = Color.getGreen(this.minorGridLineColor);
             int b = Color.getBlue(this.minorGridLineColor);
             int a = Color.getAlpha(this.minorGridLineColor);
-            this.x.drawGridLines(graphics.pose().last().pose(), buffer, this.view, this.y, false,
+            this.x.drawGridLines(pose, buffer, this.view, this.y, false,
                     this.minorGridLineWidth, r, g, b, a);
         }
         if (this.gridLineWidth > 0) {
@@ -91,14 +95,12 @@ public class GraphDrawable implements IDrawable {
             int g = Color.getGreen(this.gridLineColor);
             int b = Color.getBlue(this.gridLineColor);
             int a = Color.getAlpha(this.gridLineColor);
-            var pose = graphics.pose().last().pose();
             this.x.drawGridLines(pose, buffer, this.view, this.y, true, this.gridLineWidth, r, g, b, a);
             this.y.drawGridLines(pose, buffer, this.view, this.x, true, this.gridLineWidth, r, g, b, a);
         }
     }
 
-    public void drawTicks(GuiGraphicsExtractor graphics, VertexConsumer buffer) {
-        var pose = graphics.pose().last().pose();
+    public void drawTicks(VertexConsumer buffer, Matrix3x2f pose) {
         this.x.drawTicks(pose, buffer, this.view, this.y, false, this.minorTickThickness, this.minorTickLength, 0, 0, 0,
                 0xFF);
         this.y.drawTicks(pose, buffer, this.view, this.x, false, this.minorTickThickness, this.minorTickLength, 0, 0, 0,

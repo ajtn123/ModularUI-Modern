@@ -12,7 +12,7 @@ import net.minecraft.network.chat.Component;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import lombok.Getter;
 import org.jetbrains.annotations.ApiStatus;
-import org.joml.Matrix4f;
+import org.joml.Matrix3x2f;
 
 import java.text.DecimalFormat;
 import java.util.List;
@@ -113,7 +113,7 @@ public class GraphAxis {
         }
     }
 
-    void drawGridLines(Matrix4f pose, VertexConsumer buffer, GraphView view, GraphAxis other, boolean major, float d,
+    void drawGridLines(Matrix3x2f pose, VertexConsumer buffer, GraphView view, GraphAxis other, boolean major, float d,
                        int r, int g, int b, int a) {
         double[] pos = major ? this.majorTicks : this.minorTicks;
         float dHalf = d / 2;
@@ -128,7 +128,7 @@ public class GraphAxis {
         }
     }
 
-    void drawTicks(Matrix4f pose, VertexConsumer buffer, GraphView view, GraphAxis other, boolean major,
+    void drawTicks(Matrix3x2f pose, VertexConsumer buffer, GraphView view, GraphAxis other, boolean major,
                    float thickness, float length, int r, int g, int b, int a) {
         double[] pos = major ? this.majorTicks : this.minorTicks;
         float dHalf = thickness / 2;
@@ -141,7 +141,8 @@ public class GraphAxis {
         }
     }
 
-    private void drawLinesOnHorizontal(Matrix4f pose, VertexConsumer buffer, GraphView view, double[] pos, float dHalf,
+    private void drawLinesOnHorizontal(Matrix3x2f pose, VertexConsumer buffer, GraphView view, double[] pos,
+                                       float dHalf,
                                        float crossLow, float crossHigh, int r, int g, int b, int a) {
         for (double p : pos) {
             if (Double.isNaN(p)) break;
@@ -155,7 +156,7 @@ public class GraphAxis {
         }
     }
 
-    private void drawLinesOnVertical(Matrix4f pose, VertexConsumer buffer, GraphView view, double[] pos, float dHalf,
+    private void drawLinesOnVertical(Matrix3x2f pose, VertexConsumer buffer, GraphView view, double[] pos, float dHalf,
                                      float crossLow, float crossHigh, int r, int g, int b, int a) {
         for (double p : pos) {
             if (Double.isNaN(p)) break;

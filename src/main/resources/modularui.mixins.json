@@ -14,9 +14,8 @@
     "client.StringSplitterAccessor",
     "jei.RecipeLayoutBuilderMixin",
     "jei.RecipeLayoutMixin",
-    "jei.RecipeGuiLogicMixin",
-    "rei.DefaultDisplayViewingScreenMixin",
-    "rei.EntryWidgetAccessor"
+    "jei.RecipeGuiLogicMixin"
+
   ],
   "mixins": [
     "common.AbstractContainerMenuAccessor",
@@ -24,7 +23,6 @@
     "common.ComponentMixin",
     "common.ComponentSerializationMixin",
     "common.RegistryFriendlyByteBufMixin",
-    "common.ReloadableServerResourcesMixin",
     "common.ServerPlayerAccessor",
     "common.SlotAccessor",
     "common.TextColorMixin",

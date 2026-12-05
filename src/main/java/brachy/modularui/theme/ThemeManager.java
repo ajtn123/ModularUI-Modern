@@ -12,6 +12,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
+import net.minecraft.util.profiling.Profiler;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
@@ -59,14 +60,14 @@ public class ThemeManager extends SimplePreparableReloadListener<Map<String, Lis
         // usually resources are loaded off-thread to not block the main thread
         // but this should be fine since it is currently not expected to take longer than a second
         ResourceManager resourceManager = Minecraft.getInstance().getResourceManager();
-        ProfilerFiller profiler = Minecraft.getInstance().getProfiler();
+        ProfilerFiller profiler = Profiler.get();
         NeoForge.EVENT_BUS.post(new ReloadThemeEvent());
         INSTANCE.apply(INSTANCE.prepare(resourceManager, profiler), resourceManager, profiler);
     }
 
     @Override
     protected @NotNull Map<String, List<Identifier>> prepare(ResourceManager resourceManager,
-                                                                   ProfilerFiller profiler) {
+                                                             ProfilerFiller profiler) {
         ModularUI.LOGGER.info("Reloading Themes...");
         ThemeAPI.INSTANCE.onReload();
 

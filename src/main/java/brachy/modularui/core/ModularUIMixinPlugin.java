@@ -1,5 +1,6 @@
 package brachy.modularui.core;
 
+import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.fml.loading.FMLLoader;
 
 import org.objectweb.asm.tree.ClassNode;
@@ -31,7 +32,7 @@ public class ModularUIMixinPlugin implements IMixinConfigPlugin {
             // this should never happen, but better safe than sorry
             return true;
         }
-        if (FMLLoader.getLoadingModList().hasErrors()) {
+        if (FMLLoader.getCurrent().getLoadingModList().hasErrors()) {
             // stop processing mixins if we have load errors to avoid getting bad crash reports in our issues
             return false;
         }
@@ -39,7 +40,7 @@ public class ModularUIMixinPlugin implements IMixinConfigPlugin {
 
         if (mixinClassName.startsWith(DEV_PACKAGE)) {
             // don't load dev-only mixins in prod
-            return !FMLLoader.isProduction();
+            return !FMLEnvironment.isProduction();
         }
         for (var compatMod : MOD_COMPAT_MIXINS.entrySet()) {
             if (mixinClassName.startsWith(compatMod.getValue())) {
@@ -72,6 +73,6 @@ public class ModularUIMixinPlugin implements IMixinConfigPlugin {
     public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {}
 
     private static boolean isModLoaded(String modId) {
-        return FMLLoader.getLoadingModList().getModFileById(modId) != null;
+        return FMLLoader.getCurrent().getLoadingModList().getModFileById(modId) != null;
     }
 }

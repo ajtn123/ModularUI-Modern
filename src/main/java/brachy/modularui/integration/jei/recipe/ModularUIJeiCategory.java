@@ -281,7 +281,7 @@ public abstract class ModularUIJeiCategory<T> implements IRecipeCategory<T> {
         @Override
         public void drawWidget(GuiGraphicsExtractor graphics, double mouseX, double mouseY) {
             EmbedHandler.drawEmbed(this.screen, graphics, (int) mouseX, (int) mouseY,
-                    Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false));
+                    Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
         }
 
         @Override

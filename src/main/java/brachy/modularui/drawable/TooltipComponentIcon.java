@@ -42,7 +42,7 @@ public record TooltipComponentIcon(ClientTooltipComponent clientComponent, boole
 
     @Override
     public int getHeight() {
-        return clientComponent.getHeight();
+        return clientComponent.getHeight(Minecraft.getInstance().font);
     }
 
     @Override
@@ -62,15 +62,16 @@ public record TooltipComponentIcon(ClientTooltipComponent clientComponent, boole
             if (width < clientComponent.getWidth(font)) {
                 ratio = (float) width / clientComponent.getWidth(font);
             }
-            if (height < clientComponent.getHeight()) {
-                ratio = Math.min(ratio, (float) height / clientComponent.getHeight());
+            if (height < clientComponent.getHeight(Minecraft.getInstance().font)) {
+                ratio = Math.min(ratio, (float) height / clientComponent.getHeight(Minecraft.getInstance().font));
             }
             if (!Mth.equal(ratio, 1.0f)) {
-                context.graphicsPose().scale(ratio, ratio, 1.0f);
+                context.graphicsPose().scale(ratio, ratio);
             }
         }
-        clientComponent.renderText(font, x, y, context.getLastGraphicsPose(), context.getGraphics().bufferSource());
-        clientComponent.renderImage(font, x, y, context.getGraphics());
+        int w = clientComponent.getWidth(font), h = clientComponent.getHeight(font);
+        clientComponent.extractText(context.getGraphics(), font, x, y);
+        clientComponent.extractImage(font, x, y, w, h, context.getGraphics());
 
         context.graphicsPose().popMatrix();
     }

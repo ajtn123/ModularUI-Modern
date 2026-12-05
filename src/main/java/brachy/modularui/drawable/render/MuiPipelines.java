@@ -39,6 +39,12 @@ public final class MuiPipelines {
             .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.TRIANGLES)
             .build();
 
+    public static final RenderPipeline GUI_TEXTURED_TRIANGLE_FAN = RenderPipeline
+            .builder(RenderPipelines.GUI_TEXTURED_SNIPPET)
+            .withLocation(ModularUI.id("pipeline/gui_textured_triangle_fan"))
+            .withVertexFormat(DefaultVertexFormat.POSITION_TEX_COLOR, VertexFormat.Mode.TRIANGLE_FAN)
+            .build();
+
     private MuiPipelines() {}
 
     public static void register(RegisterRenderPipelinesEvent event) {
@@ -46,5 +52,6 @@ public final class MuiPipelines {
         event.registerPipeline(GUI_TRIANGLE_STRIP);
         event.registerPipeline(GUI_TRIANGLES);
         event.registerPipeline(GUI_TEXTURED_TRIANGLES);
+        event.registerPipeline(GUI_TEXTURED_TRIANGLE_FAN);
     }
 }

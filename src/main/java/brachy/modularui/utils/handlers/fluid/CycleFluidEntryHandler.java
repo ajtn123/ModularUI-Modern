@@ -2,12 +2,12 @@ package brachy.modularui.utils.handlers.fluid;
 
 import brachy.modularui.integration.recipeviewer.entry.fluid.FluidEntryList;
 
-import org.jspecify.annotations.NullMarked;
 import net.neoforged.neoforge.fluids.FluidStack;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 
 import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.ArrayList;
 import java.util.List;

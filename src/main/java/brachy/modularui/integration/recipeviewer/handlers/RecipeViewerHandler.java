@@ -1,10 +1,8 @@
 package brachy.modularui.integration.recipeviewer.handlers;
 
 import brachy.modularui.ModularUI;
-import brachy.modularui.integration.emi.handler.EmiScreenHandler;
 import brachy.modularui.integration.jei.handler.JeiScreenHandler;
 import brachy.modularui.integration.recipeviewer.RecipeViewerSlotWidget;
-import brachy.modularui.integration.rei.handler.REIScreenHandler;
 import brachy.modularui.screen.ScreenWrapper;
 
 import org.jetbrains.annotations.NotNull;
@@ -21,11 +19,8 @@ public abstract class RecipeViewerHandler {
     public static RecipeViewerHandler getCurrent() {
         if (current == null) {
             Supplier<Function<Class<ScreenWrapper>, ? extends RecipeViewerHandler>> supplier;
-            if (ModularUI.Mods.EMI.isLoaded()) {
-                supplier = () -> EmiScreenHandler::of;
-            } else if (ModularUI.Mods.REI.isLoaded()) {
-                supplier = () -> REIScreenHandler::of;
-            } else if (ModularUI.Mods.JEI.isLoaded()) {
+            // EMI has no Minecraft 26.1 release; its handler is excluded from the build
+            if (ModularUI.Mods.JEI.isLoaded()) {
                 supplier = () -> JeiScreenHandler::of;
             } else {
                 supplier = () -> cls -> DUMMY;

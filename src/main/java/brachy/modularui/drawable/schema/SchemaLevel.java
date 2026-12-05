@@ -4,7 +4,6 @@ import brachy.modularui.ModularUI;
 import brachy.modularui.utils.BlockPosUtil;
 import brachy.modularui.utils.sides.SidedAccessHelper;
 
-import org.jspecify.annotations.NullMarked;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
@@ -59,6 +58,7 @@ import lombok.Getter;
 import lombok.Setter;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3fc;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.Iterator;
 import java.util.List;

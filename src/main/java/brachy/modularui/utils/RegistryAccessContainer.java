@@ -1,13 +1,10 @@
 package brachy.modularui.utils;
 
-import org.jspecify.annotations.NullMarked;
 import net.minecraft.core.Holder;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.damagesource.DamageSources;
 import net.neoforged.neoforge.common.conditions.ICondition;
@@ -16,9 +13,9 @@ import lombok.Getter;
 import lombok.experimental.Accessors;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
 
 import java.util.Collection;
-import java.util.Map;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -27,7 +24,7 @@ import javax.annotation.ParametersAreNonnullByDefault;
 @ParametersAreNonnullByDefault
 @NullMarked
 @Accessors(fluent = true)
-public final class RegistryAccessContainer implements ICondition.IContext, RegistryAccess.Frozen {
+public final class RegistryAccessContainer implements RegistryAccess.Frozen {
 
     public static final RegistryAccessContainer BUILTIN = new RegistryAccessContainer(
             RegistryAccess.fromRegistryOfRegistries(BuiltInRegistries.REGISTRY));
@@ -63,14 +60,21 @@ public final class RegistryAccessContainer implements ICondition.IContext, Regis
 
     // region tag context methods
 
-    @Override
-    public <T> Collection<Holder<T>> getTag(TagKey<T> key) {
-        return tagContext.getTag(key);
+    /**
+     * @return the condition context of the last data reload. {@link ICondition.IContext} and
+     *         {@link RegistryAccess} both declare {@code registries()} with different types since 26.1, so this class
+     *         exposes the context instead of implementing it.
+     */
+    public static ICondition.IContext conditionContext() {
+        return tagContext;
     }
 
-    @Override
-    public <T> Map<Identifier, Collection<Holder<T>>> getAllTags(ResourceKey<? extends Registry<T>> registry) {
-        return tagContext.getAllTags(registry);
+    public <T> boolean isTagLoaded(TagKey<T> key) {
+        return tagContext.isTagLoaded(key);
+    }
+
+    public <T> Collection<Holder<T>> getTag(TagKey<T> key) {
+        return tagContext.getTag(key);
     }
 
     // endregion
@@ -78,18 +82,8 @@ public final class RegistryAccessContainer implements ICondition.IContext, Regis
     // region registry access methods
 
     @Override
-    public <E> Optional<Registry<E>> registry(ResourceKey<? extends Registry<? extends E>> registryKey) {
-        return access.registry(registryKey);
-    }
-
-    @Override
-    public <T> Optional<HolderLookup.RegistryLookup<T>> lookup(ResourceKey<? extends Registry<? extends T>> registryKey) {
+    public <E> Optional<Registry<E>> lookup(ResourceKey<? extends Registry<? extends E>> registryKey) {
         return access.lookup(registryKey);
-    }
-
-    @Override
-    public <E> Registry<E> registryOrThrow(ResourceKey<? extends Registry<? extends E>> registryKey) {
-        return access.registryOrThrow(registryKey);
     }
 
     @Override
@@ -98,8 +92,8 @@ public final class RegistryAccessContainer implements ICondition.IContext, Regis
     }
 
     @Override
-    public Stream<ResourceKey<? extends Registry<?>>> listRegistries() {
-        return access.listRegistries();
+    public Stream<ResourceKey<? extends Registry<?>>> listRegistryKeys() {
+        return access.listRegistryKeys();
     }
 
     // endregion

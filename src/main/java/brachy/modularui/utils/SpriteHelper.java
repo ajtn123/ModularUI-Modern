@@ -1,51 +1,42 @@
 package brachy.modularui.utils;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.Direction;
+import net.minecraft.data.AtlasIds;
 import net.minecraft.util.RandomSource;
-import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.client.model.data.ModelData;
 
-import org.jetbrains.annotations.Nullable;
-
-import java.util.List;
-
+/**
+ * Finds representative sprites for blocks and items. Minecraft 26.1 no longer exposes baked quads through a single
+ * model interface, so these helpers return the model's particle sprite.
+ */
 public class SpriteHelper {
 
+    /**
+     * @param facing unused; kept for API compatibility
+     */
     public static TextureAtlasSprite getSpriteOfBlockState(BlockState blockState, Direction facing) {
-        BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(blockState);
-        return getBestTexture(model, blockState, facing);
-    }
-
-    public static List<BakedQuad> getQuadsOfBlockState(BlockState blockState, Direction facing) {
-        return Minecraft.getInstance().getBlockRenderer()
-                .getBlockModel(blockState).getQuads(blockState, facing, RandomSource.create(), ModelData.EMPTY, null);
-    }
-
-    public static TextureAtlasSprite getBestTexture(BakedModel model, @Nullable BlockState blockState,
-                                                    @Nullable Direction facing) {
-        List<BakedQuad> quads = model.getQuads(blockState, facing, RandomSource.create(), ModelData.EMPTY, null);
-        if (quads.isEmpty()) {
-            return Minecraft.getInstance().getTextureAtlas(InventoryMenu.BLOCK_ATLAS)
-                    .apply(MissingTextureAtlasSprite.getLocation());
-        } else {
-            return quads.getFirst().getSprite();
-        }
+        return Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(blockState)
+                .particleMaterial().sprite();
     }
 
     public static TextureAtlasSprite getSpriteOfItem(ItemStack item) {
-        BakedModel model = Minecraft.getInstance().getItemRenderer().getModel(item, null, null, 0);
-        return getBestTexture(model, null, null);
+        ItemStackRenderState state = new ItemStackRenderState();
+        Minecraft.getInstance().getItemModelResolver()
+                .updateForTopItem(state, item, ItemDisplayContext.GUI, null, null, 0);
+        Material.Baked material = state.pickParticleMaterial(RandomSource.create());
+        return material != null ? material.sprite() : missingSprite();
     }
 
-    public static List<BakedQuad> getQuadsOfItem(ItemStack item) {
-        return Minecraft.getInstance().getItemRenderer().getModel(item, null, null, 0)
-                .getQuads(null, null, RandomSource.create(), ModelData.EMPTY, null);
+    public static TextureAtlasSprite missingSprite() {
+        TextureAtlas atlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.BLOCKS);
+        return atlas.getSprite(MissingTextureAtlasSprite.getLocation());
     }
 }

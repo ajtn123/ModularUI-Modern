@@ -1,16 +1,18 @@
 package brachy.modularui.widgets.slot;
 
 import net.minecraft.core.NonNullList;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.RecipeCraftingHolder;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.RecipeType;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.neoforged.neoforge.common.CommonHooks;
 import net.neoforged.neoforge.event.EventHooks;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
@@ -163,7 +165,7 @@ public class ModularCraftingSlot extends ModularSlot {
     @Override
     protected void checkTakeAchievements(@NotNull ItemStack stack) {
         if (this.amountCrafted > 0) {
-            stack.onCraftedBy(getPlayer().level(), getPlayer(), this.amountCrafted);
+            stack.onCraftedBy(getPlayer(), this.amountCrafted);
             EventHooks.firePlayerCraftingEvent(getPlayer(), stack, this.getCraftSlots());
         }
 
@@ -186,8 +188,12 @@ public class ModularCraftingSlot extends ModularSlot {
         this.checkTakeAchievements(stack);
 
         CommonHooks.setCraftingPlayer(player);
-        NonNullList<ItemStack> recipeInputs = player.level().getRecipeManager()
-                .getRemainingItemsFor(RecipeType.CRAFTING, this.getCraftSlots().asCraftInput(), player.level());
+        CraftingInput input = this.getCraftSlots().asCraftInput();
+        NonNullList<ItemStack> recipeInputs = player.level() instanceof ServerLevel serverLevel ?
+                serverLevel.recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, serverLevel)
+                        .map(recipe -> recipe.value().getRemainingItems(input))
+                        .orElseGet(() -> copyAllInputItems(input)) :
+                CraftingRecipe.defaultCraftingReminder(input);
         CommonHooks.setCraftingPlayer(null);
 
         for (int i = 0; i < recipeInputs.size(); ++i) {
@@ -216,6 +222,14 @@ public class ModularCraftingSlot extends ModularSlot {
         updateCraftResult(null);
     }
 
+    private static NonNullList<ItemStack> copyAllInputItems(CraftingInput input) {
+        NonNullList<ItemStack> result = NonNullList.withSize(input.size(), ItemStack.EMPTY);
+        for (int i = 0; i < result.size(); i++) {
+            result.set(i, input.getItem(i));
+        }
+        return result;
+    }
+
     protected void updateCraftResult(Slot slot) {
         // don't check possible crafting recipes if this is the slot that changed
         if (slot == this) return;
@@ -227,12 +241,12 @@ public class ModularCraftingSlot extends ModularSlot {
         Level level = player.level();
         ItemStack result = ItemStack.EMPTY;
 
-        Optional<RecipeHolder<CraftingRecipe>> possibleRecipe = player.getServer().getRecipeManager()
+        Optional<RecipeHolder<CraftingRecipe>> possibleRecipe = player.level().getServer().getRecipeManager()
                 .getRecipeFor(RecipeType.CRAFTING, getCraftSlots().asCraftInput(), level);
         if (possibleRecipe.isPresent()) {
             RecipeHolder<CraftingRecipe> recipe = possibleRecipe.get();
             if (setRecipeUsed(getItemHandler(), player, recipe)) {
-                result = recipe.value().assemble(getCraftSlots().asCraftInput(), level.registryAccess());
+                result = recipe.value().assemble(getCraftSlots().asCraftInput());
                 if (!result.isItemEnabled(level.enabledFeatures())) {
                     result = ItemStack.EMPTY;
                 }
@@ -244,8 +258,8 @@ public class ModularCraftingSlot extends ModularSlot {
 
     protected boolean setRecipeUsed(@Nullable Object possibleRecipeHolder, ServerPlayer player,
                                     RecipeHolder<CraftingRecipe> recipe) {
-        if (!recipe.value().isSpecial() && player.level().getGameRules().getBoolean(GameRules.RULE_LIMITED_CRAFTING) &&
-                !player.getRecipeBook().contains(recipe)) {
+        if (!recipe.value().isSpecial() && player.level().getGameRules().get(GameRules.LIMITED_CRAFTING) &&
+                !player.getRecipeBook().contains(recipe.id())) {
             return false;
         }
 

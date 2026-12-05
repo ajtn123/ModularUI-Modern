@@ -3,6 +3,7 @@ package brachy.modularui.widget;
 import brachy.modularui.api.GuiAxis;
 import brachy.modularui.api.layout.IViewport;
 import brachy.modularui.api.widget.IWidget;
+import brachy.modularui.drawable.GuiDraw;
 import brachy.modularui.screen.viewport.ModularGuiContext;
 import brachy.modularui.theme.WidgetThemeEntry;
 import brachy.modularui.widget.sizer.ResizeNode;
@@ -73,7 +74,7 @@ public class InternalWidgetTree {
 
         if (canBeSeen) {
             // draw widget
-            graphics.setColor(1f, 1f, 1f, alpha);
+            GuiDraw.setShaderColor(1f, 1f, 1f, alpha);
             WidgetThemeEntry<?> widgetTheme = parent.getWidgetThemeEntry(parent.getTheme());
             if (shouldDrawBackground) parent.drawBackground(context, widgetTheme);
             parent.draw(context, widgetTheme);
@@ -83,7 +84,7 @@ public class InternalWidgetTree {
         if (viewport != null) {
             if (canBeSeen) {
                 // draw viewport without children transformation
-                graphics.setColor(1f, 1f, 1f, alpha);
+                GuiDraw.setShaderColor(1f, 1f, 1f, alpha);
                 viewport.preDraw(context, false);
                 graphics.pose().popMatrix();
                 // apply children transformation of the viewport
@@ -120,7 +121,7 @@ public class InternalWidgetTree {
         if (viewport != null) {
             if (canBeSeen) {
                 // apply opengl transformations again and draw
-                graphics.setColor(1f, 1f, 1f, alpha);
+                GuiDraw.setShaderColor(1f, 1f, 1f, alpha);
                 graphics.pose().pushMatrix();
                 context.applyTo(graphics.pose());
                 viewport.postDraw(context, true);
@@ -162,7 +163,7 @@ public class InternalWidgetTree {
         context.applyTo(graphics.pose());
 
         // draw widget
-        graphics.setColor(1f, 1f, 1f, alpha);
+        GuiDraw.setShaderColor(1f, 1f, 1f, alpha);
         WidgetThemeEntry<?> widgetTheme = parent.getWidgetThemeEntry(parent.getTheme());
         parent.drawBackground(context, widgetTheme);
 
@@ -175,7 +176,7 @@ public class InternalWidgetTree {
         context.pushMatrix();
         parent.transform(context);
 
-        context.getGraphics().setColor(1, 1, 1, 1);
+        GuiDraw.setShaderColor(1, 1, 1, 1);
         parent.drawForeground(context);
 
         List<IWidget> children = parent.getChildren();

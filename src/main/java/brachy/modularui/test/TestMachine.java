@@ -36,13 +36,13 @@ import brachy.modularui.widgets.slot.FluidSlot;
 import brachy.modularui.widgets.slot.ItemSlot;
 import brachy.modularui.widgets.slot.ModularSlot;
 
-import net.minecraft.util.Util;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.Util;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -149,7 +149,7 @@ public class TestMachine {
 
         @Override
         public void update() {
-            if (hasLevel() && !getLevel().isClientSide) {
+            if (hasLevel() && !getLevel().isClientSide()) {
                 if (this.running && this.lastRecipe != null && !this.paused) {
                     if (++this.recipeProgress >= this.lastRecipe.ticks) {
                         this.lastRecipe.finishRecipe(this.outputItems, this.outputFluids);

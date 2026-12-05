@@ -147,9 +147,9 @@ public class TextRenderer {
         }
         if (!this.simulate) {
             context.graphicsPose().pushMatrix();
-            context.graphicsPose().translate(this.x, this.y, 10);
-            context.graphicsPose().scale(this.scale, this.scale, 1f);
-            context.graphicsPose().translate(-this.x, -this.y, 0);
+            context.graphicsPose().translate(this.x, this.y);
+            context.graphicsPose().scale(this.scale, this.scale);
+            context.graphicsPose().translate(-this.x, -this.y);
         }
         int y0 = getStartY(height, height);
         this.lastY = y0;
@@ -193,7 +193,7 @@ public class TextRenderer {
         float scroll = (line.getWidth() - this.maxWidth) * progress;
         context.getStencil().push(this.x, -500, (int) this.maxWidth, 1000);
         context.graphicsPose().pushMatrix();
-        context.graphicsPose().translate(-scroll, 0, 0);
+        context.graphicsPose().translate(-scroll, 0);
         drawMeasuredLines(graphics, Collections.singletonList(line));
         context.graphicsPose().popMatrix();
         context.getStencil().pop();
@@ -269,8 +269,8 @@ public class TextRenderer {
     protected void draw(GuiGraphicsExtractor graphics, FormattedCharSequence text, float x, float y) {
         if (this.simulate || graphics == null) return;
         graphics.pose().pushMatrix();
-        graphics.pose().scale(this.scale, this.scale, 0f);
-        graphics.drawString(getFont(), text, (int) (x / this.scale), (int) (y / this.scale), this.color, this.shadow);
+        graphics.pose().scale(this.scale, this.scale);
+        graphics.text(getFont(), text, (int) (x / this.scale), (int) (y / this.scale), this.color, this.shadow);
         graphics.pose().popMatrix();
     }
 

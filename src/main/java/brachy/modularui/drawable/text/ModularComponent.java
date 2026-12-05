@@ -8,21 +8,25 @@ import brachy.modularui.utils.serialization.codec.MutableObjectCodec;
 import brachy.modularui.widgets.TextWidget;
 
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.arguments.NbtPathArgument;
+import net.minecraft.commands.arguments.selector.EntitySelector;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentContents;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
-import net.minecraft.network.chat.contents.DataSource;
 import net.minecraft.network.chat.contents.KeybindContents;
 import net.minecraft.network.chat.contents.NbtContents;
 import net.minecraft.network.chat.contents.PlainTextContents;
 import net.minecraft.network.chat.contents.ScoreContents;
 import net.minecraft.network.chat.contents.SelectorContents;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.network.chat.contents.data.DataSource;
+import net.minecraft.util.CompilableString;
 
 import com.demonwav.mcdev.annotations.Translatable;
+import com.mojang.datafixers.util.Either;
 import com.mojang.serialization.Codec;
 import lombok.Getter;
 import org.jetbrains.annotations.NotNull;
@@ -76,16 +80,20 @@ public class ModularComponent extends MutableComponent implements Text {
         return ModularComponent.create(new KeybindContents(name));
     }
 
-    public static ModularComponent nbt(String nbtPathPattern, boolean interpreting, Optional<Component> separator,
-                                       DataSource dataSource) {
-        return ModularComponent.create(new NbtContents(nbtPathPattern, interpreting, separator, dataSource));
+    public static ModularComponent nbt(CompilableString<NbtPathArgument.NbtPath> nbtPath, boolean interpreting,
+                                       boolean plain, Optional<Component> separator, DataSource dataSource) {
+        return ModularComponent.create(new NbtContents(nbtPath, interpreting, plain, separator, dataSource));
+    }
+
+    public static ModularComponent score(CompilableString<EntitySelector> pattern, String objective) {
+        return ModularComponent.create(new ScoreContents(Either.left(pattern), objective));
     }
 
     public static ModularComponent score(String name, String objective) {
-        return ModularComponent.create(new ScoreContents(name, objective));
+        return ModularComponent.create(new ScoreContents(Either.right(name), objective));
     }
 
-    public static ModularComponent selector(String pattern, Optional<Component> separator) {
+    public static ModularComponent selector(CompilableString<EntitySelector> pattern, Optional<Component> separator) {
         return ModularComponent.create(new SelectorContents(pattern, separator));
     }
 

@@ -3,13 +3,14 @@ package brachy.modularui.drawable;
 import brachy.modularui.ModularUI;
 import brachy.modularui.animation.IAnimatable;
 import brachy.modularui.api.drawable.IDrawable;
+import brachy.modularui.drawable.render.MuiPipelines;
 import brachy.modularui.screen.viewport.GuiContext;
 import brachy.modularui.theme.WidgetTheme;
 import brachy.modularui.utils.Color;
 import brachy.modularui.utils.Interpolations;
-import brachy.modularui.drawable.render.MuiPipelines;
 import brachy.modularui.utils.serialization.codec.MutableObjectCodec;
 
+import net.minecraft.client.gui.render.TextureSetup;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 

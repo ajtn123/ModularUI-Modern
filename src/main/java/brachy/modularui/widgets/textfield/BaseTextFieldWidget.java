@@ -4,6 +4,7 @@ import brachy.modularui.ModularUIConfig;
 import brachy.modularui.api.ITheme;
 import brachy.modularui.api.widget.IFocusedWidget;
 import brachy.modularui.api.widget.IWidget;
+import brachy.modularui.screen.ClientScreenHandler;
 import brachy.modularui.screen.viewport.ModularGuiContext;
 import brachy.modularui.theme.TextFieldTheme;
 import brachy.modularui.theme.WidgetThemeEntry;
@@ -13,10 +14,10 @@ import brachy.modularui.widget.scroll.HorizontalScrollData;
 import brachy.modularui.widget.scroll.ScrollData;
 import brachy.modularui.widgets.VoidWidget;
 
-import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.Util;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import lombok.Getter;
@@ -272,11 +273,11 @@ public class BaseTextFieldWidget<W extends BaseTextFieldWidget<W>> extends Abstr
                 this.handler.delete();
                 return Result.SUCCESS;
         }
-        if (Screen.isCopy(keyCode)) {
+        if (new KeyEvent(keyCode, 0, ClientScreenHandler.currentModifiers()).isCopy()) {
             // copy marked text
             Minecraft.getInstance().keyboardHandler.setClipboard(this.handler.getSelectedText());
             return Result.SUCCESS;
-        } else if (Screen.isPaste(keyCode)) {
+        } else if (new KeyEvent(keyCode, 0, ClientScreenHandler.currentModifiers()).isPaste()) {
             if (this.handler.hasTextMarked()) {
                 this.handler.delete();
             }
@@ -284,16 +285,18 @@ public class BaseTextFieldWidget<W extends BaseTextFieldWidget<W>> extends Abstr
             this.handler.insert(Minecraft.getInstance().keyboardHandler.getClipboard().replace("§", ""),
                     canScrollHorizontally());
             return Result.SUCCESS;
-        } else if (Screen.isCut(keyCode) && this.handler.hasTextMarked()) {
-            // copy and delete copied text
-            Minecraft.getInstance().keyboardHandler.setClipboard(this.handler.getSelectedText());
-            this.handler.delete();
-            return Result.SUCCESS;
-        } else if (Screen.isSelectAll(keyCode)) {
-            // mark whole text
-            this.handler.markAll();
-            return Result.SUCCESS;
-        }
+        } else if (new KeyEvent(keyCode, 0, ClientScreenHandler.currentModifiers()).isCut() &&
+                this.handler.hasTextMarked()) {
+                    // copy and delete copied text
+                    Minecraft.getInstance().keyboardHandler.setClipboard(this.handler.getSelectedText());
+                    this.handler.delete();
+                    return Result.SUCCESS;
+                } else
+            if (new KeyEvent(keyCode, 0, ClientScreenHandler.currentModifiers()).isSelectAll()) {
+                // mark whole text
+                this.handler.markAll();
+                return Result.SUCCESS;
+            }
         return Result.STOP;
     }
 
