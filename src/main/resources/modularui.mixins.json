@@ -12,8 +12,6 @@
     "client.MinecraftMixin",
     "client.ScreenAccessor",
     "client.StringSplitterAccessor",
-    "emi.EmiRenderHelperMixin",
-    "emi.RecipeScreenMixin",
     "jei.RecipeLayoutBuilderMixin",
     "jei.RecipeLayoutMixin",
     "jei.RecipeGuiLogicMixin",
