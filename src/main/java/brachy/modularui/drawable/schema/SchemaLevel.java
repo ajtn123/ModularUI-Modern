@@ -11,20 +11,26 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.particles.ExplosionParticleInfo;
+import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.profiling.InactiveProfiler;
+import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.TickRateManager;
+import net.minecraft.world.attribute.EnvironmentAttributeSystem;
+import net.minecraft.world.clock.ClockManager;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.alchemy.PotionBrewing;
-import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeAccess;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biome;
@@ -32,7 +38,9 @@ import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.FuelValues;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.border.WorldBorder;
 import net.minecraft.world.level.chunk.DataLayer;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.dimension.BuiltinDimensionTypes;
@@ -47,10 +55,12 @@ import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.saveddata.maps.MapId;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
+import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.ticks.BlackholeTickAccess;
 import net.minecraft.world.ticks.LevelTickAccess;
+import net.neoforged.neoforge.entity.PartEntity;
 
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
@@ -60,6 +70,7 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3fc;
 import org.jspecify.annotations.NullMarked;
 
+import java.util.Collection;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -92,6 +103,9 @@ public class SchemaLevel extends Level implements ISchema {
     @Getter
     private final DummyChunkSource chunkSource = new DummyChunkSource(this);
     private final Holder<Biome> biome;
+    private final EnvironmentAttributeSystem environmentAttributes;
+    private final WorldBorder worldBorder = new WorldBorder();
+    private final FuelValues fuelValues;
     private final DataLayer defaultDataLayer;
 
     public SchemaLevel() {
@@ -103,14 +117,15 @@ public class SchemaLevel extends Level implements ISchema {
                 createLevelData(),
                 LEVEL_ID,
                 registryAccess,
-                registryAccess.registryOrThrow(Registries.DIMENSION_TYPE)
-                        .getHolderOrThrow(BuiltinDimensionTypes.OVERWORLD),
-                () -> InactiveProfiler.INSTANCE,
+                registryAccess.lookupOrThrow(Registries.DIMENSION_TYPE)
+                        .getOrThrow(BuiltinDimensionTypes.OVERWORLD),
                 true,
                 false,
                 0,
                 SharedConstants.MAX_CHAINED_NEIGHBOR_UPDATES);
-        this.biome = registryAccess.registryOrThrow(Registries.BIOME).getHolderOrThrow(Biomes.THE_VOID);
+        this.biome = registryAccess.lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.THE_VOID);
+        this.environmentAttributes = EnvironmentAttributeSystem.builder().build();
+        this.fuelValues = FuelValues.vanillaBurnTimes(registryAccess, enabledFeatures());
 
         // the argument named "size" is actually the default value.
         // We want all blocks to have max light, so we create a pre-filled light data layer
@@ -118,10 +133,8 @@ public class SchemaLevel extends Level implements ISchema {
     }
 
     private static ClientLevel.ClientLevelData createLevelData() {
-        var levelData = new ClientLevel.ClientLevelData(Difficulty.NORMAL, false, false);
-        // set time of day to noon (from TimeCommand noon)
-        levelData.setDayTime(6000);
-        return levelData;
+        // the time of day is noon, see clockManager()
+        return new ClientLevel.ClientLevelData(Difficulty.NORMAL, false, false);
     }
 
     /**
@@ -129,10 +142,10 @@ public class SchemaLevel extends Level implements ISchema {
      * changed in that chunk.
      */
     protected void prepareLighting(BlockPos pos) {
-        ChunkPos minChunk = new ChunkPos(pos.offset(-1, -1, -1));
-        ChunkPos maxChunk = new ChunkPos(pos.offset(1, 1, 1));
+        ChunkPos minChunk = ChunkPos.containing(pos.offset(-1, -1, -1));
+        ChunkPos maxChunk = ChunkPos.containing(pos.offset(1, 1, 1));
         ChunkPos.rangeClosed(minChunk, maxChunk).forEach(chunkPos -> {
-            if (litSections.add(chunkPos.toLong())) {
+            if (litSections.add(chunkPos.pack())) {
                 LevelLightEngine lightEngine = getLightEngine();
                 for (int i = 0; i < getSectionsCount(); ++i) {
                     int y = getSectionYFromSectionIndex(i);
@@ -275,11 +288,11 @@ public class SchemaLevel extends Level implements ISchema {
     }
 
     @Override
-    public void playSeededSound(@Nullable Player player, double x, double y, double z, Holder<SoundEvent> sound,
+    public void playSeededSound(@Nullable Entity except, double x, double y, double z, Holder<SoundEvent> sound,
                                 SoundSource source, float volume, float pitch, long seed) {}
 
     @Override
-    public void playSeededSound(@Nullable Player player, Entity entity, Holder<SoundEvent> sound, SoundSource category,
+    public void playSeededSound(@Nullable Entity except, Entity entity, Holder<SoundEvent> sound, SoundSource category,
                                 float volume, float pitch, long seed) {}
 
     @Override
@@ -306,18 +319,58 @@ public class SchemaLevel extends Level implements ISchema {
     }
 
     @Override
-    public void setMapData(MapId mapId, MapItemSavedData mapData) {}
+    public void explode(@Nullable Entity source, @Nullable DamageSource damageSource,
+                        @Nullable ExplosionDamageCalculator damageCalculator, double x, double y, double z, float r,
+                        boolean fire, Level.ExplosionInteraction interactionType,
+                        ParticleOptions smallExplosionParticles, ParticleOptions largeExplosionParticles,
+                        WeightedList<ExplosionParticleInfo> secondaryParticles, Holder<SoundEvent> explosionSound) {}
 
     @Override
-    public MapId getFreeMapId() {
-        return new MapId(0);
+    public void setRespawnData(LevelData.RespawnData respawnData) {
+        this.levelData.setSpawn(respawnData);
+    }
+
+    @Override
+    public LevelData.RespawnData getRespawnData() {
+        return this.levelData.getRespawnData();
+    }
+
+    @Override
+    public Collection<? extends PartEntity<?>> dragonParts() {
+        return List.of();
+    }
+
+    @Override
+    public WorldBorder getWorldBorder() {
+        return worldBorder;
+    }
+
+    @Override
+    public int getSeaLevel() {
+        return 63;
+    }
+
+    @Override
+    public ClockManager clockManager() {
+        // always noon
+        return definition -> 6000L;
+    }
+
+    @Override
+    public EnvironmentAttributeSystem environmentAttributes() {
+        return environmentAttributes;
+    }
+
+    @Override
+    public FuelValues fuelValues() {
+        return fuelValues;
     }
 
     @Override
     public void destroyBlockProgress(int breakerId, BlockPos pos, int progress) {}
 
     @Override
-    public RecipeManager getRecipeManager() {
+    public RecipeAccess recipeAccess() {
         return SidedAccessHelper.getRecipeManager();
     }
 
@@ -332,12 +385,11 @@ public class SchemaLevel extends Level implements ISchema {
     }
 
     @Override
-    public void levelEvent(@Nullable Player player, int type, BlockPos pos, int data) {}
+    public void levelEvent(@Nullable Entity source, int type, BlockPos pos, int data) {}
 
     @Override
     public void gameEvent(Holder<GameEvent> gameEvent, Vec3 pos, GameEvent.Context context) {}
 
-    @Override
     public float getShade(Direction direction, boolean shade) {
         if (!shade) {
             return 1.0f;

@@ -31,8 +31,15 @@ sourceSets {
         exclude 'brachy/modularui/core/mixins/emi/**'
         exclude 'brachy/modularui/integration/rei/**'
         exclude 'brachy/modularui/core/mixins/rei/**'
-        // The world-in-GUI schema renderer needs a rewrite for the 26.1 renderer. Excluded until it is ported.
-        exclude 'brachy/modularui/drawable/schema/**'
+        // The world-in-GUI schema renderer needs a rewrite for the 26.1 renderer. Excluded until it is ported;
+        // the schema data classes (ISchema, SchemaLevel and the schema shapes) are built.
+        exclude 'brachy/modularui/drawable/schema/BaseSchemaRenderer.java'
+        exclude 'brachy/modularui/drawable/schema/BlockHighlight.java'
+        exclude 'brachy/modularui/drawable/schema/Camera.java'
+        exclude 'brachy/modularui/drawable/schema/DummyLightTexture.java'
+        exclude 'brachy/modularui/drawable/schema/LiquidVertexConsumer.java'
+        exclude 'brachy/modularui/drawable/schema/RenderLevel.java'
+        exclude 'brachy/modularui/drawable/schema/Viewport.java'
         exclude 'brachy/modularui/drawable/SchemaRenderer.java'
         exclude 'brachy/modularui/widgets/SchemaWidget.java'
         exclude 'brachy/modularui/integration/embeddium/**'
