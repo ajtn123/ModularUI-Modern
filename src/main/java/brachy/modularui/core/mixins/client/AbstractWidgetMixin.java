@@ -21,7 +21,7 @@ public abstract class AbstractWidgetMixin {
     @Shadow
     protected boolean isHovered;
 
-    @Inject(method = "render",
+    @Inject(method = "extractRenderState",
             at = @At(value = "FIELD",
                      opcode = Opcodes.PUTFIELD,
                      target = "Lnet/minecraft/client/gui/components/AbstractWidget;isHovered:Z"))
