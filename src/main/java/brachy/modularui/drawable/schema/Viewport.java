@@ -1,15 +1,14 @@
 package brachy.modularui.drawable.schema;
 
-import net.minecraft.client.Minecraft;
-import net.minecraft.util.Mth;
-
-import com.mojang.blaze3d.platform.Window;
-import com.mojang.blaze3d.systems.RenderSystem;
 import lombok.Getter;
 import org.joml.Vector3f;
 
 import java.util.Arrays;
 
+/**
+ * The rectangle a schema's projection maps to. The schema renderer draws into its own texture, so the viewport is
+ * the drawn area: {@code (0, 0, width, height)} in GUI units, with y going up.
+ */
 public class Viewport {
 
     @Getter
@@ -47,17 +46,14 @@ public class Viewport {
         return this.viewport[3];
     }
 
-    public void calculateOpenGLViewportFromRectangle(int x, int y, int width, int height) {
-        Window window = Minecraft.getInstance().getWindow();
-        double guiScale = window.getGuiScale();
-        setX(Mth.ceil(x * guiScale));
-        setY(window.getHeight() - Mth.ceil((y + height) * guiScale));
-        setW(Mth.ceil(width * guiScale));
-        setH(Mth.ceil(height * guiScale));
-    }
-
-    public void applyViewport() {
-        RenderSystem.viewport(getX(), getY(), getW(), getH());
+    /**
+     * Sets the viewport, in the bottom-up coordinates the projection uses.
+     */
+    public void set(int x, int y, int w, int h) {
+        setX(x);
+        setY(y);
+        setW(w);
+        setH(h);
     }
 
     public float rescaleXToViewport(float x, float width) {

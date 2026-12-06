@@ -1,5 +1,7 @@
 package brachy.modularui.drawable.schema;
 
+import brachy.modularui.drawable.SchemaRenderer;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
@@ -18,7 +20,9 @@ public interface ISchema extends Iterable<Map.Entry<BlockPos, BlockState>> {
 
     BlockPos getOrigin();
 
-    // createRenderer() returns once the 26.1 SchemaRenderer is ported
+    default SchemaRenderer createRenderer() {
+        return new SchemaRenderer(this);
+    }
 
     default void forEach(@NotNull BiConsumer<BlockPos, BlockState> action) {
         for (var entry : this) {

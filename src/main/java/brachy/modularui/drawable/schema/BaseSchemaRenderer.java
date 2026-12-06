@@ -1,39 +1,37 @@
 package brachy.modularui.drawable.schema;
 
-import brachy.modularui.ModularUI;
 import brachy.modularui.api.drawable.IDrawable;
 import brachy.modularui.drawable.GuiDraw;
 import brachy.modularui.drawable.Icon;
-import brachy.modularui.integration.embeddium.SodiumCompat;
 import brachy.modularui.screen.viewport.GuiContext;
 import brachy.modularui.theme.WidgetTheme;
-import brachy.modularui.utils.Color;
-import brachy.modularui.utils.FluidTextureType;
 import brachy.modularui.utils.MatrixUtils;
+import brachy.modularui.utils.Color;
 import brachy.modularui.widget.sizer.Area;
 import brachy.modularui.widgets.SchemaWidget;
 
-import net.minecraft.CrashReport;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.ItemBlockRenderTypes;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.SectionBufferBuilderPack;
-import net.minecraft.client.renderer.ShaderInstance;
-import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.ProjectionMatrixBuffer;
+import net.minecraft.client.renderer.ShapeRenderer;
+import net.minecraft.client.renderer.block.FluidRenderer;
 import net.minecraft.client.renderer.block.ModelBlockRenderer;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderDispatcher;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.SectionPos;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
-import net.minecraft.util.Util;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -45,50 +43,38 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
-import net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions;
-import net.neoforged.neoforge.client.model.data.ModelData;
+import net.minecraft.world.phys.shapes.Shapes;
 
-import com.google.common.collect.Lists;
-import com.mojang.blaze3d.platform.Window;
-import com.mojang.blaze3d.shaders.FogShape;
+import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.ByteBufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexBuffer;
+import com.mojang.blaze3d.vertex.QuadInstance;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.VertexSorting;
-import it.unimi.dsi.fastutil.objects.ObjectArraySet;
-import it.unimi.dsi.fastutil.objects.Reference2ObjectArrayMap;
-import it.unimi.dsi.fastutil.objects.Reference2ObjectLinkedOpenHashMap;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
+import org.joml.Matrix3x2f;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
-import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
-import java.util.concurrent.CancellationException;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.function.Function;
 
 /**
+ * Draws a schema in a GUI, from a camera that looks at it, and ray traces the block under the mouse.
+ * <p>
+ * The schema is drawn into its own texture by {@link SchemaPictureRenderer}, with a perspective (or isometric)
+ * projection. Its block models are tessellated when the schema or the render filter changes, and replayed each
+ * frame; fluids and block entities are drawn each frame.
+ * <p>
  * World rendering is based on Applied energistics 2's <a href=
  * "https://github.com/AppliedEnergistics/Applied-Energistics-2/blob/643dfe2e7e16dac48192d85305d35e2e74a64fb0/src/main/java/appeng/client/guidebook/scene/GuidebookLevelRenderer.java">GuidebookLevelRenderer</a>
  * (LGPLv3)
@@ -96,7 +82,9 @@ import java.util.function.Function;
 @Accessors(fluent = true)
 public class BaseSchemaRenderer implements IDrawable {
 
-    private static final DummyLightTexture lightTexture = new DummyLightTexture();
+    private static final float NEAR = 0.05f;
+    private static final float FAR = 10000.0f;
+    private static final float FOV_Y = 60.0f * Mth.DEG_TO_RAD;
 
     @Getter
     private final ISchema schema;
@@ -109,15 +97,16 @@ public class BaseSchemaRenderer implements IDrawable {
     @Getter
     private RenderFilter renderFilter = RenderFilter.ALL;
 
-    private RenderCompileTask lastRenderCompileTask = null;
-    private final SectionBufferBuilderPack sectionBufferBuilders;
-    private final AtomicReference<CompileStatus> compileStatus = new AtomicReference<>(CompileStatus.CANCELED);
-    private final AtomicReference<RenderCompileResults> compiledRenderResult = new AtomicReference<>();
+    private @Nullable SchemaGeometry geometry;
     private boolean dirty = true;
+    private boolean disposed;
 
-    // projection * model view matrix
+    // projection * model view matrix, with OpenGL's depth range, for ray tracing
     @Getter
     private final Matrix4f projection = new Matrix4f();
+    // the matrices the schema is drawn with
+    private final Matrix4f gpuProjection = new Matrix4f();
+    private final Matrix4f view = new Matrix4f();
     @Getter
     @Setter
     private boolean captureDebugInfo;
@@ -128,79 +117,30 @@ public class BaseSchemaRenderer implements IDrawable {
     public BaseSchemaRenderer(ISchema schema) {
         this.schema = schema;
         this.renderLevel = new RenderLevel(schema, (pos, state) -> this.renderFilter.shouldRender(pos, state));
-        this.sectionBufferBuilders = new SectionBufferBuilderPack();
     }
 
     public void notifyRecompile() {
         this.dirty = true;
     }
 
-    protected void cancelCompilation() {
-        if (this.lastRenderCompileTask != null) {
-            this.lastRenderCompileTask.cancel();
-            this.lastRenderCompileTask = null;
-        }
-    }
-
+    /**
+     * The schema's geometry is built on the render thread, when it is drawn, so it is never being compiled.
+     */
     public boolean isCompiling() {
-        return this.compileStatus.get() == CompileStatus.COMPILING;
+        return false;
     }
 
     public boolean isCompleted() {
-        return this.compileStatus.get() == CompileStatus.SUCCESS;
+        return this.geometry != null;
     }
 
     public boolean isCanceled() {
-        return this.compileStatus.get() == CompileStatus.CANCELED;
-    }
-
-    private boolean shouldDiscard(CompileStatus status) {
-        return status == CompileStatus.CANCELED || status == CompileStatus.DISABLED;
-    }
-
-    ///  only called from {@link #checkRecompile()} when {@linkplain #compileStatus} is CANCELED
-    protected void recompile() {
-        cancelCompilation();
-
-        this.lastRenderCompileTask = new RenderCompileTask();
-        this.compileStatus.set(CompileStatus.COMPILING);
-
-        RenderCompileResults compileResults = new RenderCompileResults();
-        CompletableFuture.supplyAsync(
-                Util.wrapThreadWithTaskName("scm_chk_rebuild",
-                        () -> this.lastRenderCompileTask.compileBlockBuffers(compileResults)),
-                Util.backgroundExecutor())
-                .thenCompose(Function.identity())
-                .whenComplete((result, error) -> {
-                    if (error != null) {
-                        Minecraft.getInstance().delayCrash(CrashReport.forThrowable(error, "Batching chunks"));
-                    } else {
-                        CompileStatus status = result.status;
-                        if (shouldDiscard(status)) {
-                            this.sectionBufferBuilders.discardAll();
-                        } else {
-                            this.sectionBufferBuilders.clearAll();
-                        }
-                        if (status == CompileStatus.SUCCESS) {
-                            if (this.compiledRenderResult.get() != null) {
-                                this.compiledRenderResult.get().clearBuffer();
-                            }
-                            this.compiledRenderResult.set(result);
-                        }
-                        this.compileStatus.set(status);
-                        onRendered();
-                    }
-                });
+        return this.disposed;
     }
 
     public void dispose() {
-        cancelCompilation();
-        if (this.compiledRenderResult.get() != null) {
-            this.compiledRenderResult.get().clearBuffer();
-            this.compiledRenderResult.set(null);
-        }
-        this.compileStatus.set(CompileStatus.DISABLED);
-        this.sectionBufferBuilders.discardAll();
+        this.geometry = null;
+        this.disposed = true;
     }
 
     @Override
@@ -215,286 +155,204 @@ public class BaseSchemaRenderer implements IDrawable {
 
     @Override
     public void draw(GuiContext context, int x, int y, int width, int height, WidgetTheme widgetTheme) {
+        if (width <= 0 || height <= 0) return;
+        GuiGraphicsExtractor graphics = context.getGraphics();
         int mouseX = context.getMouseX();
         int mouseY = context.getMouseY();
 
-        context.graphicsPose().pushMatrix();
-
-        GuiGraphicsExtractor graphics = context.getGraphics();
-        Vector3f min = pose.transformPosition(x, y, 0, new Vector3f());
-        Vector3f max = pose.transformPosition(x + width, y + height, 0, new Vector3f());
-        int vx = Mth.floor(Math.min(min.x, max.x));
-        int vy = Mth.floor(Math.min(min.y, max.y));
-        int vw = Mth.ceil(Math.abs(max.x - min.x));
-        int vh = Mth.ceil(Math.abs(max.y - min.y));
-        this.viewport.calculateOpenGLViewportFromRectangle(vx, vy, vw, vh);
-        this.viewport.applyViewport();
-
+        this.viewport.set(0, 0, width, height);
         onSetupCamera();
         setupCamera(width, height);
-        renderWorld(context.getGraphics().bufferSource(), context.getRenderPartialTicks());
+        checkRebuild();
 
         if (doRayTrace() || captureDebugInfo()) {
             BlockHitResult result = null;
             if (Area.isInside(x, y, width, height, mouseX, mouseY)) {
-                result = rayTrace(mouseX, mouseY, width, height);
+                result = rayTrace(mouseX - x, mouseY - y, width, height);
             }
             if (result == null || result.getType() != HitResult.Type.BLOCK) {
                 if (this.lastRayTrace != null) {
                     onRayTraceFailed();
                 }
-            } else {
-                onSuccessfulRayTrace(createWorldRenderPose(), result);
             }
             this.lastRayTrace = result;
         }
 
-        resetCamera();
-        context.graphicsPose().popMatrix();
+        int clearColor = getClearColor();
+        if (Color.getAlpha(clearColor) > 0) {
+            GuiDraw.drawRect(graphics, x, y, width, height, clearColor);
+        }
+        graphics.submitPictureInPictureRenderState(new SchemaRenderState(this, context.getRenderPartialTicks(),
+                new Matrix3x2f(graphics.pose()), x, y, x + width, y + height, graphics.peekScissorStack()));
 
         if (this.captureDebugInfo) {
-            drawProjectedBlockPos(context.getGraphics(), width, height);
+            drawProjectedBlockPos(graphics, x, y, width, height);
         }
     }
 
-    public void drawProjectedBlockPos(GuiGraphicsExtractor graphics, int width, int height) {
+    public void drawProjectedBlockPos(GuiGraphicsExtractor graphics, int x, int y, int width, int height) {
         for (Vector3f s : this.pos) {
-            float x0 = this.viewport.unscaleXFromViewport(s.x, width);
-            float y0 = this.viewport.unscaleYFromViewport(s.y, height);
+            float x0 = x + this.viewport.unscaleXFromViewport(s.x, width);
+            float y0 = y + this.viewport.unscaleYFromViewport(s.y, height);
             GuiDraw.drawRect(graphics, x0 - 1, y0 - 1, 2, 2, Color.withAlpha(Color.BLUE.main, 1f));
         }
     }
 
-    public void drawBlockOutlines(MultiBufferSource.BufferSource bufferSource) {
-        VertexConsumer vc = bufferSource.getBuffer(RenderType.lines());
-        var ps = createWorldRenderPose();
+    public void drawBlockOutlines(PoseStack poseStack, MultiBufferSource bufferSource) {
+        VertexConsumer vc = bufferSource.getBuffer(RenderTypes.lines());
         for (var e : this.schema) {
             if (!e.getValue().isAir()) {
                 var p = e.getKey();
-                LevelRenderer.renderLineBox(
-                        ps,
-                        vc,
-                        p.getX(), p.getY(), p.getZ(),
-                        p.getX() + 1, p.getY() + 1, p.getZ() + 1,
-                        1f, 0f, 0f, 1f);
+                ShapeRenderer.renderShape(poseStack, vc, Shapes.block(), p.getX(), p.getY(), p.getZ(),
+                        0xFFFF0000, 1.0f);
             }
         }
-        bufferSource.endBatch(RenderType.lines());
     }
 
+    /**
+     * @return a pose stack in the schema's world space, as the schema is drawn
+     */
     public PoseStack createWorldRenderPose() {
-        var ps = new PoseStack();
-        ps.translate(-camera.pos().x, -camera.pos().y, -camera.pos().z);
-        return ps;
+        return new PoseStack();
     }
 
-    ///  called each draw tick
-    private RenderCompileResults checkRecompile() {
-        var status = this.compileStatus.get();
-        if (status == CompileStatus.DISABLED) return null; // disabled, no-op
-
-        var res = this.compiledRenderResult.get();
-
-        // otherwise, check if we're dirty
-        // the only possible statuses is CANCELED or SUCCESS
-        if (status != CompileStatus.COMPILING && (status == CompileStatus.CANCELED || this.dirty)) {
+    /// called each draw
+    private void checkRebuild() {
+        if (this.disposed) return;
+        if (this.geometry == null || this.dirty) {
             this.dirty = false;
-            recompile();
+            this.geometry = SchemaGeometry.build(this.renderLevel, this.schema, this.renderFilter);
+            onRendered();
         }
-
-        // if we're still compiling, send previous result
-        return res;
     }
 
-    @SuppressWarnings("deprecation")
-    public void renderWorld(MultiBufferSource.BufferSource bufferSource, float partialTick) {
+    /**
+     * Draws the schema with the camera of the last {@link #draw}. Called by {@link SchemaPictureRenderer}, with the
+     * schema's texture bound as the render target.
+     */
+    @ApiStatus.Internal
+    public void renderToTexture(MultiBufferSource.BufferSource bufferSource, ProjectionMatrixBuffer projectionBuffer,
+                                float partialTick) {
+        SchemaGeometry geometry = this.geometry;
+        if (geometry == null) return;
+
         LevelLightEngine lightEngine = this.renderLevel.getLightEngine();
         while (lightEngine.hasLightWork()) {
             lightEngine.runLightUpdates();
         }
 
-        var renderResult = checkRecompile();
-        if (renderResult == null) return;
+        RenderSystem.backupProjectionMatrix();
+        RenderSystem.setProjectionMatrix(projectionBuffer.getBuffer(this.gpuProjection),
+                isIsometric() ? ProjectionType.ORTHOGRAPHIC : ProjectionType.PERSPECTIVE);
+        Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
+        modelViewStack.pushMatrix();
+        modelViewStack.set(this.view);
+        Minecraft.getInstance().gameRenderer.getLighting().setupFor(Lighting.Entry.LEVEL);
+        try {
+            PoseStack poseStack = createWorldRenderPose();
 
-        // note: this is the live array so we clone it
-        float[] prevFogColor = RenderSystem.getShaderFogColor().clone();
-        float prevFogStart = RenderSystem.getShaderFogStart();
-        float prevFogEnd = RenderSystem.getShaderFogEnd();
-        FogShape prevFogShape = RenderSystem.getShaderFogShape();
-
-        // Essentially disable level fog
-        RenderSystem.setShaderFogColor(1, 1, 1, 0);
-        RenderSystem.setShaderFogStart(0);
-        RenderSystem.setShaderFogEnd(1000);
-        RenderSystem.setShaderFogShape(FogShape.SPHERE);
-
-        lightTexture.update(this.renderLevel);
-
-        RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
-        RenderSystem.runAsFancy(() -> {
-            // The order comes from LevelRenderer#renderLevel
-
-            renderBlocks(renderResult, RenderType.solid());
-            // NEO: fix flickering leaves when mods mess up the blurMipmap settings
-            Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS)
-                    .setBlurMipmap(false, Minecraft.getInstance().options.mipmapLevels().get() > 0);
-            renderBlocks(renderResult, RenderType.cutoutMipped());
-            Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS).restoreLastBlurMipmap();
-            renderBlocks(renderResult, RenderType.cutout());
-
-            bufferSource.endBatch(RenderType.entitySolid(TextureAtlas.LOCATION_BLOCKS));
-            bufferSource.endBatch(RenderType.entityCutout(TextureAtlas.LOCATION_BLOCKS));
-            bufferSource.endBatch(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS));
-            bufferSource.endBatch(RenderType.entitySmoothCutout(TextureAtlas.LOCATION_BLOCKS));
+            // the order comes from LevelRenderer: opaque blocks, block entities, then translucent blocks
+            geometry.renderBlocks(poseStack, bufferSource, false);
+            bufferSource.endBatch();
 
             if (isBEREnabled()) {
-                renderBlockEntities(renderResult, bufferSource, partialTick);
+                renderBlockEntities(geometry, poseStack, partialTick);
             }
 
-            bufferSource.endBatch(RenderType.solid());
-            bufferSource.endBatch(RenderType.endPortal());
-            bufferSource.endBatch(RenderType.endGateway());
-            bufferSource.endBatch(Sheets.solidBlockSheet());
-            bufferSource.endBatch(Sheets.cutoutBlockSheet());
-            bufferSource.endBatch(Sheets.bedSheet());
-            bufferSource.endBatch(Sheets.shulkerBoxSheet());
-            bufferSource.endBatch(Sheets.signSheet());
-            bufferSource.endBatch(Sheets.hangingSignSheet());
-            bufferSource.endBatch(Sheets.chestSheet());
-            bufferSource.endLastBatch();
-
-            renderBlocks(renderResult, RenderType.translucent());
-            renderBlocks(renderResult, RenderType.tripwire());
+            renderFluids(geometry, bufferSource);
+            geometry.renderBlocks(poseStack, bufferSource, true);
+            bufferSource.endBatch();
 
             if (this.captureDebugInfo) {
-                drawBlockOutlines(bufferSource);
+                drawBlockOutlines(poseStack, bufferSource);
             }
-        });
-
-        RenderSystem.setShaderFogColor(prevFogColor[0], prevFogColor[1], prevFogColor[2], prevFogColor[3]);
-        RenderSystem.setShaderFogStart(prevFogStart);
-        RenderSystem.setShaderFogEnd(prevFogEnd);
-        RenderSystem.setShaderFogShape(prevFogShape);
-    }
-
-    protected void renderBlocks(RenderCompileResults renderResult, RenderType renderType) {
-        renderType.setupRenderState();
-
-        // set up shader uniforms
-        ShaderInstance shader = RenderSystem.getShader();
-        assert shader != null;
-
-        shader.setDefaultUniforms(renderType.mode(), RenderSystem.getModelViewMatrix(),
-                RenderSystem.getProjectionMatrix(),
-                Minecraft.getInstance().getWindow());
-        if (shader.CHUNK_OFFSET != null) {
-            shader.CHUNK_OFFSET.set(-camera.pos().x, -camera.pos().y, -camera.pos().z);
-        }
-        shader.apply();
-
-        // actually draw the chunk
-        if (!renderResult.isEmpty(renderType)) {
-            if (ModularUI.Mods.isSodiumLikeLoaded()) {
-                SodiumCompat.markSpritesAsActive(renderResult.activeFluidSprites);
+            if (this.lastRayTrace != null && this.lastRayTrace.getType() == HitResult.Type.BLOCK) {
+                onSuccessfulRayTrace(poseStack, bufferSource, this.lastRayTrace);
             }
-
-            VertexBuffer vertexBuffer = renderResult.getOrCreateChunkBuffers().get(renderType);
-            // check if the buffer is invalid in case someone breaks it
-            // noinspection ConstantValue
-            if (!vertexBuffer.isInvalid() && vertexBuffer.getFormat() != null) {
-                vertexBuffer.bind();
-                vertexBuffer.draw();
-            }
-        }
-
-        if (shader.CHUNK_OFFSET != null) {
-            shader.CHUNK_OFFSET.set(0f, 0f, 0f);
-        }
-
-        shader.clear();
-        VertexBuffer.unbind();
-        renderType.clearRenderState();
-    }
-
-    protected void renderBlockEntities(RenderCompileResults renderResult, MultiBufferSource bufferSource,
-                                       float partialTick) {
-        PoseStack poseStack = new PoseStack();
-
-        for (BlockEntity blockEntity : renderResult.blockEntities) {
-            if (blockEntity != null) {
-                this.handleBlockEntity(poseStack, bufferSource, partialTick, blockEntity);
-            }
+            bufferSource.endBatch();
+        } finally {
+            modelViewStack.popMatrix();
+            RenderSystem.restoreProjectionMatrix();
         }
     }
 
-    protected <E extends BlockEntity> void handleBlockEntity(PoseStack poseStack, MultiBufferSource bufferSource,
-                                                             float partialTick, E blockEntity) {
-        var dispatcher = Minecraft.getInstance().getBlockEntityRenderDispatcher();
-        var renderer = dispatcher.getRenderer(blockEntity);
-        if (renderer == null) {
-            return;
+    protected void renderFluids(SchemaGeometry geometry, MultiBufferSource bufferSource) {
+        if (geometry.fluids.isEmpty()) return;
+        FluidRenderer fluidRenderer = new FluidRenderer(
+                Minecraft.getInstance().getModelManager().getFluidStateModelSet());
+        for (BlockPos pos : geometry.fluids) {
+            BlockState blockState = this.renderLevel.getBlockState(pos);
+            FluidState fluidState = blockState.getFluidState();
+            if (fluidState.isEmpty()) continue;
+            SectionPos sectionPos = SectionPos.of(pos);
+            fluidRenderer.tesselate(this.renderLevel, pos, layer -> new LiquidVertexConsumer(
+                    bufferSource.getBuffer(SchemaGeometry.renderType(layer)), sectionPos), blockState, fluidState);
         }
-        BlockPos pos = blockEntity.getBlockPos();
-        poseStack.pushPose();
-        poseStack.translate(pos.getX() - camera.pos().x, pos.getY() - camera.pos().y, pos.getZ() - camera.pos().z);
+    }
 
-        // noinspection DataFlowIssue
-        int packedLight = LevelRenderer.getLightColor(blockEntity.getLevel(), blockEntity.getBlockPos());
-        renderer.render(blockEntity, partialTick, poseStack, bufferSource, packedLight, OverlayTexture.NO_OVERLAY);
-        poseStack.popPose();
+    protected void renderBlockEntities(SchemaGeometry geometry, PoseStack poseStack, float partialTick) {
+        Minecraft mc = Minecraft.getInstance();
+        BlockEntityRenderDispatcher dispatcher = mc.getBlockEntityRenderDispatcher();
+        FeatureRenderDispatcher featureRenderDispatcher = mc.gameRenderer.getFeatureRenderDispatcher();
+        CameraRenderState cameraState = new CameraRenderState();
+        cameraState.pos = new Vec3(this.camera.pos());
+        cameraState.orientation = this.view.getNormalizedRotation(new Quaternionf()).conjugate();
+        cameraState.initialized = true;
+
+        boolean submitted = false;
+        for (BlockEntity blockEntity : geometry.blockEntities) {
+            if (blockEntity.isRemoved()) continue;
+            BlockEntityRenderState state = extractBlockEntity(dispatcher, blockEntity, cameraState.pos, partialTick);
+            if (state == null) continue;
+            BlockPos pos = blockEntity.getBlockPos();
+            poseStack.pushPose();
+            poseStack.translate(pos.getX(), pos.getY(), pos.getZ());
+            dispatcher.submit(state, poseStack, featureRenderDispatcher.getSubmitNodeStorage(), cameraState);
+            poseStack.popPose();
+            submitted = true;
+        }
+        if (submitted) {
+            featureRenderDispatcher.renderAllFeatures();
+        }
+    }
+
+    @SuppressWarnings({ "unchecked", "rawtypes" })
+    private static @Nullable BlockEntityRenderState extractBlockEntity(BlockEntityRenderDispatcher dispatcher,
+                                                                       BlockEntity blockEntity, Vec3 cameraPos,
+                                                                       float partialTick) {
+        BlockEntityRenderer renderer = dispatcher.getRenderer(blockEntity);
+        if (renderer == null) return null;
+        BlockEntityRenderState state = renderer.createRenderState();
+        renderer.extractRenderState(blockEntity, state, partialTick, cameraPos, null);
+        // the schema is fully lit
+        state.lightCoords = LightCoordsUtil.FULL_BRIGHT;
+        return state;
     }
 
     protected void setupCamera(int width, int height) {
-        // setup viewport and clear GL buffers
-        int clearColor = getClearColor();
-        RenderSystem.clearColor(Color.getRedF(clearColor), Color.getGreenF(clearColor), Color.getBlueF(clearColor),
-                Color.getAlphaF(clearColor));
-        RenderSystem.backupProjectionMatrix();
-
-        float near = 0.05f;
-        float far = 10000.0f;
-        float fovY = 60.0f * Mth.DEG_TO_RAD; // Field of view in the Y direction
-        float aspect = (float) width / height; // width and height are the dimensions of your window
-        float top = -near * (float) Math.tan(fovY * 0.5);
-        float bottom = -top;
-        float left = aspect * bottom;
-        float right = aspect * top;
-        Matrix4f projection = new Matrix4f();
+        float aspect = (float) width / height;
+        boolean zZeroToOne = RenderSystem.getDevice().isZZeroToOne();
         if (isIsometric()) {
-            projection.setOrtho(left, right, bottom, top, near, far);
-            RenderSystem.setProjectionMatrix(projection, VertexSorting.ORTHOGRAPHIC_Z);
+            float top = -NEAR * (float) Math.tan(FOV_Y * 0.5);
+            float bottom = -top;
+            float left = aspect * bottom;
+            float right = aspect * top;
+            this.projection.setOrtho(left, right, bottom, top, NEAR, FAR);
+            this.gpuProjection.setOrtho(left, right, bottom, top, NEAR, FAR, zZeroToOne);
         } else {
-            projection.setPerspective(fovY, aspect, near, far);
-            RenderSystem.setProjectionMatrix(projection, VertexSorting.byDistance(camera.pos()));
+            this.projection.setPerspective(FOV_Y, aspect, NEAR, FAR);
+            this.gpuProjection.setPerspective(FOV_Y, aspect, NEAR, FAR, zZeroToOne);
         }
 
-        // set up model view matrix
-        Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
-        modelViewStack.pushMatrix();
-        modelViewStack.identity();
-
+        this.view.identity();
         if (isIsometric()) {
-            // see GameRenderer:935
             // Vanilla uses a -2000 z translation for isometric rendering
-            modelViewStack.translate(0.0f, 0.0f, -2000.0f);
+            this.view.translate(0.0f, 0.0f, -2000.0f);
         }
-        MatrixUtils.lookAt(modelViewStack, this.camera.pos(), this.camera.lookAt());
-        RenderSystem.applyModelViewMatrix();
+        MatrixUtils.lookAt(this.view, this.camera.pos(), this.camera.lookAt());
 
-        rebuildProjection(); // rebuild projection matrix
-    }
-
-    protected void resetCamera() {
-        // reset viewport
-        Window window = Minecraft.getInstance().getWindow();
-        RenderSystem.viewport(0, 0, window.getWidth(), window.getHeight());
-
-        // restore projection matrix
-        RenderSystem.restoreProjectionMatrix();
-
-        // restore model view matrix
-        RenderSystem.getModelViewStack().popMatrix();
-        RenderSystem.applyModelViewMatrix();
+        // projection * model view, for ray tracing
+        this.projection.mul(this.view);
     }
 
     /**
@@ -502,8 +360,8 @@ public class BaseSchemaRenderer implements IDrawable {
      *
      * @param mouseX A mouse x pos from 0 to width
      * @param mouseY A mouse y pos from 0 to height
-     * @param width  Height of the drawn framebuffer
-     * @param height Width of the drawn framebuffer
+     * @param width  Width of the drawn area
+     * @param height Height of the drawn area
      * @return raytrace result
      */
     protected BlockHitResult rayTrace(int mouseX, int mouseY, int width, int height) {
@@ -524,7 +382,7 @@ public class BaseSchemaRenderer implements IDrawable {
             }
             while (i < this.pos.size()) this.pos.remove(i);
         }
-        screenToOpenGLPos(mouseX, mouseY, width, height, 1, this.captureDebugInfo, this.openGLMousePos);
+        screenToOpenGLPos(mouseX, mouseY, width, height, 1, this.openGLMousePos);
         float d = openGLMousePos.z;
 
         this.openGLMousePos.z = 0;
@@ -536,15 +394,15 @@ public class BaseSchemaRenderer implements IDrawable {
         Vec3 from = new Vec3(worldPos);
         Vec3 to = new Vec3(target);
 
-        RenderCompileResults results = this.compiledRenderResult.get();
-        AABB bounds = results != null ? results.bounds : null;
+        SchemaGeometry geometry = this.geometry;
+        AABB bounds = geometry != null ? geometry.bounds : null;
         if (bounds != null) {
             bounds = bounds.inflate(1);
             Optional<Vec3> entry = bounds.contains(from) ? Optional.of(from) : bounds.clip(from, to);
             Optional<Vec3> exit = bounds.contains(to) ? Optional.of(to) : bounds.clip(to, from);
             if (entry.isEmpty() || exit.isEmpty()) {
                 Vec3 dir = to.subtract(from);
-                return BlockHitResult.miss(to, Direction.getNearest(dir.x, dir.y, dir.z), BlockPos.containing(to));
+                return BlockHitResult.miss(to, Direction.getApproximateNearest(dir.x, dir.y, dir.z), BlockPos.containing(to));
             }
             from = entry.get();
             to = exit.get();
@@ -556,18 +414,16 @@ public class BaseSchemaRenderer implements IDrawable {
         return this.renderLevel.clip(context);
     }
 
+    /**
+     * Maps a position in the drawn area to the viewport, at depth 0. The schema is drawn into its own texture, so
+     * the depth under the mouse cannot be read back.
+     */
     public Vector3f screenToOpenGLPos(int x, int y, int width, int height, Vector3f dest) {
-        return screenToOpenGLPos(x, y, width, height, 0, true, dest);
+        return screenToOpenGLPos(x, y, width, height, 0, dest);
     }
 
     public Vector3f screenToOpenGLPos(int x, int y, int width, int height, float depth, Vector3f dest) {
-        return screenToOpenGLPos(x, y, width, height, depth, false, dest);
-    }
-
-    private Vector3f screenToOpenGLPos(int x, int y, int width, int height, float depth, boolean readDepth,
-                                       Vector3f dest) {
         this.viewport.rescaleToViewport(x, y, width, height, dest);
-        if (readDepth) depth = MatrixUtils.readDepth((int) dest.x, (int) dest.y);
         dest.z = depth;
         return dest;
     }
@@ -585,20 +441,24 @@ public class BaseSchemaRenderer implements IDrawable {
         return projection.unproject(openGLPos, this.viewport.getViewport(), dest);
     }
 
-    private void rebuildProjection() {
-        this.projection.set(RenderSystem.getModelViewMatrix());
-        this.projection.translate(-this.camera.pos().x, -this.camera.pos().y, -this.camera.pos().z);
-        RenderSystem.getProjectionMatrix().mul(this.projection, this.projection);
-    }
-
     @ApiStatus.OverrideOnly
     protected void onSetupCamera() {}
 
+    /**
+     * Called when the schema's geometry was rebuilt.
+     */
     @ApiStatus.OverrideOnly
     protected void onRendered() {}
 
+    /**
+     * Called while the schema is drawn, when the mouse is over a block.
+     *
+     * @param poseStack    a pose stack in the schema's world space
+     * @param bufferSource the buffers to draw into; they are drawn after this returns
+     */
     @ApiStatus.OverrideOnly
-    protected void onSuccessfulRayTrace(PoseStack poseStack, @NotNull BlockHitResult result) {}
+    protected void onSuccessfulRayTrace(PoseStack poseStack, MultiBufferSource bufferSource,
+                                        @NotNull BlockHitResult result) {}
 
     @ApiStatus.OverrideOnly
     protected void onRayTraceFailed() {}
@@ -647,43 +507,31 @@ public class BaseSchemaRenderer implements IDrawable {
         return result;
     }
 
-    protected enum CompileStatus {
-        DISABLED,
-        COMPILING,
-        SUCCESS,
-        CANCELED
-    }
+    /**
+     * The tessellated block models of a schema, the positions of its fluids and its block entities.
+     */
+    protected static final class SchemaGeometry {
 
-    protected class RenderCompileTask {
+        private final List<SchemaQuad> quads = new ArrayList<>();
+        private final List<BlockPos> fluids = new ArrayList<>();
+        private final List<BlockEntity> blockEntities = new ArrayList<>();
+        private @Nullable AABB bounds;
+        private final QuadInstance quadInstance = new QuadInstance();
 
-        private final AtomicBoolean isCanceled = new AtomicBoolean(false);
+        static SchemaGeometry build(RenderLevel level, ISchema schema, RenderFilter renderFilter) {
+            SchemaGeometry geometry = new SchemaGeometry();
+            Minecraft mc = Minecraft.getInstance();
+            var models = mc.getModelManager().getBlockStateModelSet();
+            ModelBlockRenderer blockRenderer = new ModelBlockRenderer(mc.options.ambientOcclusion().get(), true,
+                    mc.getBlockColors());
 
-        public void cancel() {
-            this.isCanceled.set(true);
-        }
-
-        protected CompletableFuture<RenderCompileResults> compileBlockBuffers(RenderCompileResults compileResults) {
-            if (this.isCanceled.get()) {
-                return CompletableFuture.completedFuture(compileResults.withStatus(CompileStatus.CANCELED));
-            }
-
-            var blockRenderDispatcher = Minecraft.getInstance().getBlockRenderer();
-            SectionBufferBuilderPack sectionBufferBuilders = BaseSchemaRenderer.this.sectionBufferBuilders;
-
-            RandomSource randomSource = RandomSource.create();
-            PoseStack poseStack = new PoseStack();
-            Map<RenderType, BufferBuilder> bufferLayers = new Reference2ObjectArrayMap<>(
-                    RenderType.chunkBufferLayers().size());
-
-            ModelBlockRenderer.enableCaching();
             int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, minZ = Integer.MAX_VALUE;
             int maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE, maxZ = Integer.MIN_VALUE;
-            for (var blockEntry : BaseSchemaRenderer.this.schema) {
-                if (!BaseSchemaRenderer.this.renderFilter.shouldRender(blockEntry.getKey(), blockEntry.getValue())) {
-                    continue;
-                }
+            for (var blockEntry : schema) {
                 BlockPos pos = blockEntry.getKey();
                 BlockState blockState = blockEntry.getValue();
+                if (!renderFilter.shouldRender(pos, blockState)) continue;
+
                 if (!blockState.isAir()) {
                     minX = Math.min(minX, pos.getX());
                     minY = Math.min(minY, pos.getY());
@@ -692,160 +540,71 @@ public class BaseSchemaRenderer implements IDrawable {
                     maxY = Math.max(maxY, pos.getY());
                     maxZ = Math.max(maxZ, pos.getZ());
                 }
-                FluidState fluidState = blockState.getFluidState();
-
                 if (blockState.hasBlockEntity()) {
-                    BlockEntity blockEntity = BaseSchemaRenderer.this.renderLevel.getBlockEntity(pos);
+                    BlockEntity blockEntity = level.getBlockEntity(pos);
                     if (blockEntity != null) {
-                        compileResults.blockEntities.add(blockEntity);
+                        geometry.blockEntities.add(blockEntity);
                     }
                 }
-
-                if (!fluidState.isEmpty()) {
-                    RenderType renderType = ItemBlockRenderTypes.getRenderLayer(fluidState);
-                    BufferBuilder builder = getOrBeginLayer(bufferLayers, sectionBufferBuilders, renderType);
-
-                    SectionPos sectionPos = SectionPos.of(pos);
-                    VertexConsumer vertexConsumer = new LiquidVertexConsumer(builder, sectionPos);
-                    blockRenderDispatcher.renderLiquid(pos, BaseSchemaRenderer.this.renderLevel, vertexConsumer,
-                            blockState, fluidState);
-
-                    markFluidSpritesActive(compileResults, fluidState);
+                if (!blockState.getFluidState().isEmpty()) {
+                    geometry.fluids.add(pos.immutable());
                 }
-
                 if (blockState.getRenderShape() != RenderShape.INVISIBLE) {
-                    BakedModel model = blockRenderDispatcher.getBlockModel(blockState);
-
-                    BlockEntity blockEntity = BaseSchemaRenderer.this.renderLevel.getBlockEntity(pos);
-                    ModelData modelData = ModelData.EMPTY;
-                    if (blockEntity != null) {
-                        modelData = blockEntity.getModelData();
-                    }
-                    modelData = model.getModelData(BaseSchemaRenderer.this.renderLevel, pos, blockState, modelData);
-
-                    randomSource.setSeed(blockState.getSeed(pos));
-
-                    for (RenderType renderType : model.getRenderTypes(blockState, randomSource, modelData)) {
-                        BufferBuilder builder = getOrBeginLayer(bufferLayers, sectionBufferBuilders, renderType);
-
-                        poseStack.pushPose();
-                        poseStack.translate(pos.getX(), pos.getY(), pos.getZ());
-                        blockRenderDispatcher.renderBatched(blockState, pos, BaseSchemaRenderer.this.renderLevel,
-                                poseStack, builder, true, randomSource, modelData, renderType);
-                        poseStack.popPose();
-                    }
+                    BlockStateModel model = models.get(blockState);
+                    BlockPos immutablePos = pos.immutable();
+                    blockRenderer.tesselateBlock((x, y, z, quad, instance) -> geometry.quads
+                            .add(SchemaQuad.of(x, y, z, quad, instance)),
+                            pos.getX(), pos.getY(), pos.getZ(), level, immutablePos, blockState, model,
+                            blockState.getSeed(immutablePos));
                 }
             }
-
-            for (var entry : bufferLayers.entrySet()) {
-                RenderType renderType = entry.getKey();
-                MeshData meshData = entry.getValue().build();
-
-                if (meshData != null) {
-                    if (renderType == RenderType.translucent()) {
-                        meshData.sortQuads(sectionBufferBuilders.buffer(RenderType.translucent()),
-                                VertexSorting.byDistance(camera.pos()));
-                    }
-                    compileResults.renderedLayers.put(renderType, meshData);
-                }
-            }
-            ModelBlockRenderer.clearCache();
             if (minX <= maxX) {
-                compileResults.bounds = new AABB(minX, minY, minZ, maxX + 1, maxY + 1, maxZ + 1);
+                geometry.bounds = new AABB(minX, minY, minZ, maxX + 1, maxY + 1, maxZ + 1);
             }
-
-            if (this.isCanceled.get()) {
-                compileResults.renderedLayers.values().forEach(MeshData::close);
-                return CompletableFuture.completedFuture(compileResults.withStatus(CompileStatus.CANCELED));
-            }
-
-            List<CompletableFuture<Void>> uploads = Lists.newArrayList();
-            compileResults.renderedLayers.forEach((renderType, buffer) -> {
-                uploads.add(uploadChunkLayer(compileResults, buffer, renderType));
-                compileResults.hasBlocks.add(renderType);
-            });
-            return Util.sequenceFailFast(uploads).handle((result, error) -> {
-                if (error != null && !(error instanceof CancellationException) &&
-                        !(error instanceof InterruptedException)) {
-                    Minecraft.getInstance().delayCrash(CrashReport.forThrowable(error, "Rendering chunk"));
-                }
-                if (this.isCanceled.get()) {
-                    return compileResults.withStatus(CompileStatus.CANCELED);
-                } else {
-                    return compileResults.withStatus(CompileStatus.SUCCESS);
-                }
-            });
+            return geometry;
         }
 
-        protected BufferBuilder getOrBeginLayer(Map<RenderType, BufferBuilder> bufferLayers,
-                                                SectionBufferBuilderPack sectionBufferBuilderPack,
-                                                RenderType renderType) {
-            BufferBuilder builder = bufferLayers.get(renderType);
-            if (builder == null) {
-                ByteBufferBuilder bytebufferbuilder = sectionBufferBuilderPack.buffer(renderType);
-                builder = new BufferBuilder(bytebufferbuilder, VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
-                bufferLayers.put(renderType, builder);
+        static RenderType renderType(ChunkSectionLayer layer) {
+            return switch (layer) {
+                case SOLID -> RenderTypes.solidMovingBlock();
+                case CUTOUT -> RenderTypes.cutoutMovingBlock();
+                case TRANSLUCENT -> RenderTypes.translucentMovingBlock();
+            };
+        }
+
+        void renderBlocks(PoseStack poseStack, MultiBufferSource bufferSource, boolean translucent) {
+            for (SchemaQuad quad : this.quads) {
+                ChunkSectionLayer layer = quad.quad.materialInfo().layer();
+                if ((layer == ChunkSectionLayer.TRANSLUCENT) != translucent) continue;
+                poseStack.pushPose();
+                poseStack.translate(quad.x, quad.y, quad.z);
+                quad.applyTo(this.quadInstance);
+                bufferSource.getBuffer(renderType(layer)).putBakedQuad(poseStack.last(), quad.quad,
+                        this.quadInstance);
+                poseStack.popPose();
             }
-
-            return builder;
-        }
-
-        protected CompletableFuture<Void> uploadChunkLayer(RenderCompileResults results, MeshData meshData,
-                                                           RenderType renderType) {
-            return CompletableFuture.runAsync(() -> {
-                VertexBuffer buffer = results.getOrCreateChunkBuffers().get(renderType);
-                if (!buffer.isInvalid()) {
-                    buffer.bind();
-                    buffer.upload(meshData);
-                    VertexBuffer.unbind();
-                }
-            }, runnable -> RenderSystem.recordRenderCall(runnable::run));
-        }
-
-        protected static void markFluidSpritesActive(RenderCompileResults compileResults, FluidState fluidState) {
-            // For Sodium compatibility, ensure the sprites actually animate
-            // even if no block is on-screen that would cause them to, otherwise.
-            var props = IClientFluidTypeExtensions.of(fluidState);
-            compileResults.activeFluidSprites.add(FluidTextureType.STILL.map(props));
-            compileResults.activeFluidSprites.add(FluidTextureType.FLOWING.map(props));
         }
     }
 
-    protected static class RenderCompileResults {
+    /**
+     * A tessellated quad: its offset, its colors (tint and ambient occlusion) and its overlay. The schema is fully
+     * lit, so its light is not kept.
+     */
+    private record SchemaQuad(float x, float y, float z, BakedQuad quad, int color0, int color1, int color2,
+                              int color3, int overlay) {
 
-        protected CompileStatus status = CompileStatus.COMPILING;
-        protected final List<BlockEntity> blockEntities = new ArrayList<>();
-        protected final Map<RenderType, MeshData> renderedLayers = new Reference2ObjectArrayMap<>();
-        protected final Set<TextureAtlasSprite> activeFluidSprites = new HashSet<>();
-        protected final Set<RenderType> hasBlocks = new ObjectArraySet<>(RenderType.chunkBufferLayers().size());
-        protected @Nullable AABB bounds = null;
-        private Map<RenderType, VertexBuffer> chunkBuffers = getOrCreateChunkBuffers();
-
-        protected @NotNull Map<RenderType, VertexBuffer> getOrCreateChunkBuffers() {
-            if (this.chunkBuffers == null || this.chunkBuffers.isEmpty()) {
-                List<RenderType> chunkRenderTypes = RenderType.chunkBufferLayers();
-                this.chunkBuffers = new Reference2ObjectLinkedOpenHashMap<>();
-                for (RenderType type : chunkRenderTypes) {
-                    this.chunkBuffers.put(type, new VertexBuffer(VertexBuffer.Usage.STATIC));
-                }
-            }
-            return this.chunkBuffers;
+        static SchemaQuad of(float x, float y, float z, BakedQuad quad, QuadInstance instance) {
+            return new SchemaQuad(x, y, z, quad, instance.getColor(0), instance.getColor(1), instance.getColor(2),
+                    instance.getColor(3), instance.overlayCoords());
         }
 
-        protected void clearBuffer() {
-            if (this.chunkBuffers != null && !this.chunkBuffers.isEmpty()) {
-                this.chunkBuffers.values().forEach(VertexBuffer::close);
-                this.chunkBuffers.clear();
-            }
-        }
-
-        public boolean isEmpty(RenderType renderType) {
-            return !this.hasBlocks.contains(renderType);
-        }
-
-        public RenderCompileResults withStatus(CompileStatus status) {
-            this.status = status;
-            return this;
+        void applyTo(QuadInstance instance) {
+            instance.setColor(0, this.color0);
+            instance.setColor(1, this.color1);
+            instance.setColor(2, this.color2);
+            instance.setColor(3, this.color3);
+            instance.setLightCoords(LightCoordsUtil.FULL_BRIGHT);
+            instance.setOverlayCoords(this.overlay);
         }
     }
 }

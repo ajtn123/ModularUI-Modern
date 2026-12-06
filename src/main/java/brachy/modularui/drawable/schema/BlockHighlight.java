@@ -1,18 +1,15 @@
 package brachy.modularui.drawable.schema;
 
-import brachy.modularui.utils.Color;
-
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.BufferUploader;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;
@@ -21,6 +18,9 @@ import org.jetbrains.annotations.Nullable;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+/**
+ * Highlights a block of a schema: its faces, or a frame along their edges. Drawn as translucent quads.
+ */
 @Accessors(fluent = true, chain = true)
 public class BlockHighlight {
 
@@ -75,85 +75,93 @@ public class BlockHighlight {
         this.thickness = frameThickness;
     }
 
-    public final void renderHighlight(PoseStack pose, @Nullable BlockHitResult result, Vector3f camera) {
+    public final void renderHighlight(PoseStack pose, MultiBufferSource bufferSource, @Nullable BlockHitResult result,
+                                      Vector3f camera) {
         if (result != null && result.getType() == HitResult.Type.BLOCK) {
-            renderHighlight(pose, result.getBlockPos(), result.getDirection(), camera);
+            renderHighlight(pose, bufferSource, result.getBlockPos(), result.getDirection(), camera);
         }
     }
 
-    public void renderHighlight(PoseStack poseStack, BlockPos pos, Direction direction, Vector3f camera) {
-        GuiDraw.setShaderColor(1, 1, 1, 1);
-        Color.setGlColor(this.color);
+    public void renderHighlight(PoseStack poseStack, MultiBufferSource bufferSource, BlockPos pos,
+                                Direction direction, Vector3f camera) {
+        VertexConsumer buffer = bufferSource.getBuffer(renderType());
         poseStack.pushPose();
         poseStack.translate(pos.getX(), pos.getY(), pos.getZ());
 
         float distance = camera.distance(pos.getX() + 0.5f, pos.getY() + 0.5f, pos.getZ() + 0.5f);
-        doRender(poseStack, direction, distance);
+        doRender(poseStack, buffer, direction, distance);
         poseStack.popPose();
     }
 
-    protected void doRender(PoseStack poseStack, @Nullable Direction direction, float distance) {
+    /**
+     * @return the render type of the highlight's quads; it must take positions and colors
+     */
+    protected RenderType renderType() {
+        return RenderTypes.debugQuads();
+    }
+
+    protected void doRender(PoseStack poseStack, VertexConsumer buffer, @Nullable Direction direction,
+                            float distance) {
         if (this.allSides) direction = null;
         Matrix4f pose = poseStack.last().pose();
         if (this.thickness >= 0) {
             // scale frame thickness with distance to camera
             float offset = (float) (this.thickness * (1 + Math.max(0, Math.sqrt(distance) - 3) / 5.0f));
-            renderFrame(pose, direction, offset);
+            renderFrame(pose, buffer, direction, offset, this.color);
         } else {
-            renderSolid(pose, direction);
+            renderSolid(pose, buffer, direction, this.color);
         }
     }
 
-    public static void renderSolid(Matrix4f pose, @Nullable Direction direction) {
-        Tesselator tesselator = Tesselator.getInstance();
-        BufferBuilder builder = tesselator.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+    public static void renderSolid(Matrix4f pose, VertexConsumer buffer, @Nullable Direction direction, int color) {
         if (direction == null) {
             for (Direction dir : Direction.values()) {
-                buildFace(pose, builder, dir);
+                buildFace(pose, buffer, dir, color);
             }
         } else {
-            buildFace(pose, builder, direction);
+            buildFace(pose, buffer, direction, color);
         }
     }
 
-    protected static void renderFrame(Matrix4f pose, @Nullable Direction side, float offset) {
+    protected static void renderFrame(Matrix4f pose, VertexConsumer buffer, @Nullable Direction side, float offset,
+                                      int color) {
         if (side == null) {
             for (Direction dir : Direction.values()) {
-                buildFrameFace(pose, dir, offset);
+                buildFrameFace(pose, buffer, dir, offset, color);
             }
         } else {
-            buildFrameFace(pose, side, offset);
+            buildFrameFace(pose, buffer, side, offset, color);
         }
     }
 
-    protected static void buildFrameFace(Matrix4f pose, @NotNull Direction side, float offset) {
+    /**
+     * Builds a frame along the edges of a face, as one quad per edge between the face's corners and the corners
+     * moved inwards by {@code offset}.
+     */
+    protected static void buildFrameFace(Matrix4f pose, VertexConsumer buffer, @NotNull Direction side, float offset,
+                                         int color) {
         float[] vert = vertices[side.get3DDataValue()];
-
-        Tesselator tesselator = Tesselator.getInstance();
-        BufferBuilder builder = tesselator.begin(VertexFormat.Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION);
-        buildVertex(pose, builder, vert, 9);
-        buildInnerVertex(pose, builder, vert, 9, side, offset);
-        buildVertex(pose, builder, vert, 6);
-        buildInnerVertex(pose, builder, vert, 6, side, offset);
-        buildVertex(pose, builder, vert, 3);
-        buildInnerVertex(pose, builder, vert, 3, side, offset);
-        buildVertex(pose, builder, vert, 0);
-        buildInnerVertex(pose, builder, vert, 0, side, offset);
-        buildVertex(pose, builder, vert, 9);
-        buildInnerVertex(pose, builder, vert, 9, side, offset);
-
-        BufferUploader.drawWithShader(builder.buildOrThrow());
+        int[] corners = { 9, 6, 3, 0 };
+        for (int i = 0; i < corners.length; i++) {
+            int from = corners[i];
+            int to = corners[(i + 1) % corners.length];
+            buildVertex(pose, buffer, vert, from, color);
+            buildInnerVertex(pose, buffer, vert, from, side, offset, color);
+            buildInnerVertex(pose, buffer, vert, to, side, offset, color);
+            buildVertex(pose, buffer, vert, to, color);
+        }
     }
 
-    protected static void buildVertex(Matrix4f pose, BufferBuilder builder, float[] vertices, int vertexIndex) {
+    protected static void buildVertex(Matrix4f pose, VertexConsumer buffer, float[] vertices, int vertexIndex,
+                                      int color) {
         float x = vertices[vertexIndex];
         float y = vertices[vertexIndex + 1];
         float z = vertices[vertexIndex + 2];
-        builder.addVertex(pose, x, y, z);
+        buffer.addVertex(pose, x, y, z).setColor(color);
     }
 
-    private static void buildInnerVertex(Matrix4f pose, BufferBuilder builder, float[] vertices, int vertexIndex,
-                                         @NotNull Direction side, float offset) {
+    private static void buildInnerVertex(Matrix4f pose, VertexConsumer buffer, float[] vertices, int vertexIndex,
+                                         @NotNull Direction side, float offset, int color) {
         float x = vertices[vertexIndex];
         float y = vertices[vertexIndex + 1];
         float z = vertices[vertexIndex + 2];
@@ -169,14 +177,14 @@ public class BlockHighlight {
             if (z >= 1) z -= offset;
             else z += offset;
         }
-        builder.addVertex(pose, x, y, z);
+        buffer.addVertex(pose, x, y, z).setColor(color);
     }
 
-    protected static void buildFace(Matrix4f pose, BufferBuilder builder, @NotNull Direction side) {
+    protected static void buildFace(Matrix4f pose, VertexConsumer buffer, @NotNull Direction side, int color) {
         float[] vert = vertices[side.ordinal()];
-        buildVertex(pose, builder, vert, 0);
-        buildVertex(pose, builder, vert, 3);
-        buildVertex(pose, builder, vert, 6);
-        buildVertex(pose, builder, vert, 9);
+        buildVertex(pose, buffer, vert, 0, color);
+        buildVertex(pose, buffer, vert, 3, color);
+        buildVertex(pose, buffer, vert, 6, color);
+        buildVertex(pose, buffer, vert, 9, color);
     }
 }

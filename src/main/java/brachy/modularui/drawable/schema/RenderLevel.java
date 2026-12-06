@@ -1,41 +1,31 @@
 package brachy.modularui.drawable.schema;
 
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.SectionPos;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.flag.FeatureFlagSet;
+import net.minecraft.world.level.CardinalLighting;
+import net.minecraft.world.level.ColorResolver;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelTimeAccess;
-import net.minecraft.world.level.biome.Biome;
-import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraft.world.level.border.WorldBorder;
-import net.minecraft.world.level.chunk.ChunkAccess;
-import net.minecraft.world.level.chunk.status.ChunkStatus;
-import net.minecraft.world.level.dimension.DimensionType;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.lighting.LevelLightEngine;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
-import net.minecraft.world.phys.AABB;
-import net.minecraft.world.phys.shapes.VoxelShape;
 
 import lombok.Getter;
 import org.jetbrains.annotations.Nullable;
 import org.jspecify.annotations.NullMarked;
 
-import java.util.List;
-
 import javax.annotation.ParametersAreNonnullByDefault;
 
+/**
+ * The view of a schema's level that the schema renderer draws and ray traces: blocks the render filter rejects
+ * read as air.
+ */
 @ParametersAreNonnullByDefault
 @NullMarked
-public class RenderLevel implements LevelTimeAccess {
+public class RenderLevel implements BlockAndTintGetter {
 
     @Getter
     private final ISchema schema;
@@ -90,82 +80,31 @@ public class RenderLevel implements LevelTimeAccess {
     }
 
     @Override
-    public @Nullable ChunkAccess getChunk(int x, int z, ChunkStatus requiredStatus, boolean nonnull) {
-        return level.getChunk(x, z, requiredStatus, nonnull);
+    public int getHeight() {
+        return this.level.getHeight();
     }
 
     @Override
-    public boolean hasChunk(int chunkX, int chunkZ) {
-        return level.hasChunk(chunkX, chunkZ);
-    }
-
-    @Override
-    public int getHeight(Heightmap.Types heightmapType, int x, int z) {
-        return level.getHeight(heightmapType, x, z);
-    }
-
-    @Override
-    public int getSkyDarken() {
-        return level.getSkyDarken();
-    }
-
-    @Override
-    public BiomeManager getBiomeManager() {
-        return level.getBiomeManager();
-    }
-
-    @Override
-    public Holder<Biome> getUncachedNoiseBiome(int x, int y, int z) {
-        return level.getUncachedNoiseBiome(x, y, z);
-    }
-
-    @Override
-    public boolean isClientSide() {
-        return level.isClientSide();
-    }
-
-    @Override
-    public int getSeaLevel() {
-        return level.getSeaLevel();
-    }
-
-    @Override
-    public DimensionType dimensionType() {
-        return level.dimensionType();
-    }
-
-    @Override
-    public RegistryAccess registryAccess() {
-        return level.registryAccess();
-    }
-
-    @Override
-    public FeatureFlagSet enabledFeatures() {
-        return level.enabledFeatures();
-    }
-
-    @Override
-    public float getShade(Direction direction, boolean shade) {
-        return level.getShade(direction, shade);
+    public int getMinY() {
+        return this.level.getMinY();
     }
 
     @Override
     public LevelLightEngine getLightEngine() {
-        return level.getLightEngine();
+        return this.level.getLightEngine();
     }
 
     @Override
-    public WorldBorder getWorldBorder() {
-        return level.getWorldBorder();
+    public CardinalLighting cardinalLighting() {
+        return this.level instanceof BlockAndTintGetter tintGetter ? tintGetter.cardinalLighting() :
+                CardinalLighting.DEFAULT;
     }
 
     @Override
-    public List<VoxelShape> getEntityCollisions(@Nullable Entity entity, AABB collisionBox) {
-        return level.getEntityCollisions(entity, collisionBox);
-    }
-
-    @Override
-    public long dayTime() {
-        return level.dayTime();
+    public int getBlockTint(BlockPos pos, ColorResolver color) {
+        if (this.level instanceof BlockAndTintGetter tintGetter) {
+            return tintGetter.getBlockTint(pos, color);
+        }
+        return color.getColor(this.level.getBiome(pos).value(), pos.getX(), pos.getZ());
     }
 }

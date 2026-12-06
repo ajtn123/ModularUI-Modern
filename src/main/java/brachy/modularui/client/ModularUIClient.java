@@ -11,6 +11,8 @@ import brachy.modularui.drawable.Icon;
 import brachy.modularui.drawable.InteractableIcon;
 import brachy.modularui.drawable.TooltipComponentIcon;
 import brachy.modularui.drawable.render.MuiPipelines;
+import brachy.modularui.drawable.schema.SchemaPictureRenderer;
+import brachy.modularui.drawable.schema.SchemaRenderState;
 import brachy.modularui.drawable.text.KeyIcon;
 import brachy.modularui.drawable.text.TextIcon;
 import brachy.modularui.network.ModularNetwork;
@@ -33,6 +35,7 @@ import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
 import net.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
 import net.neoforged.neoforge.client.event.RegisterMenuScreensEvent;
+import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.level.LevelEvent;
 
@@ -54,6 +57,7 @@ public class ModularUIClient {
         modBus.addListener(this::onRegisterClientTooltipComponents);
         modBus.addListener(this::onRegisterAssetReloadListeners);
         modBus.addListener(MuiPipelines::register);
+        modBus.addListener(this::registerPictureInPictureRenderers);
 
         IEventBus forgeBus = NeoForge.EVENT_BUS;
         forgeBus.addListener(this::onUnloadWorld);
@@ -62,6 +66,10 @@ public class ModularUIClient {
             CursorHandler.init();
             AnimatorManager.init();
         }
+    }
+
+    private void registerPictureInPictureRenderers(RegisterPictureInPictureRenderersEvent event) {
+        event.register(SchemaRenderState.class, SchemaPictureRenderer::new);
     }
 
     protected void onPreInit(FMLConstructModEvent event) {
