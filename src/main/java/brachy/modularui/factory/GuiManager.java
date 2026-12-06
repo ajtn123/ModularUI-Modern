@@ -5,6 +5,7 @@ import brachy.modularui.api.IMuiScreen;
 import brachy.modularui.api.MCHelper;
 import brachy.modularui.api.RecipeViewerSettings;
 import brachy.modularui.api.UIFactory;
+import brachy.modularui.client.ClientCode;
 import brachy.modularui.core.extensions.IRegistryFriendlyByteBufExtension;
 import brachy.modularui.core.mixins.common.ServerPlayerAccessor;
 import brachy.modularui.network.ModularNetwork;
@@ -149,25 +150,6 @@ public class GuiManager {
                 .createEmpty(MCHelper.getMc().getConnection().registryAccess());
         factory.writeGuiData(guiData, buffer);
         ClientPacketDistributor.sendToServer(new OpenGuiPacket<>(0, 0, factory, buffer));
-    }
-
-    @OnlyIn(Dist.CLIENT)
-    static void openScreen(ModularScreen screen, UISettings settings) {
-        if (screen.getScreenWrapper() != null &&
-                MCHelper.getCurrentScreen() == screen.getScreenWrapper().wrappedScreen()) {
-            // already open
-            return;
-        }
-        screen.getContext().setSettings(settings);
-        Screen guiScreen;
-        if (settings.hasCustomContainer()) {
-            ModularContainerMenu container = settings.createContainer(0);
-            container.constructClientOnly();
-            guiScreen = new ContainerScreenWrapper(container, screen);
-        } else {
-            guiScreen = new ScreenWrapper(screen);
-        }
-        MCHelper.setScreen(guiScreen);
     }
 
     @SubscribeEvent

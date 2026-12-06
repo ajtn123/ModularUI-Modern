@@ -1,8 +1,9 @@
 package brachy.modularui.api.widget;
 
+import brachy.modularui.client.ClientCode;
+
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
-import net.minecraft.sounds.SoundEvents;
+
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 
@@ -189,7 +190,7 @@ public interface Interactable {
      */
     @OnlyIn(Dist.CLIENT)
     static void playButtonClickSound() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        ClientCode.playButtonClickSound();
     }
 
     enum Result {

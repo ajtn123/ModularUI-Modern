@@ -1,5 +1,6 @@
 package brachy.modularui.factory;
 
+import brachy.modularui.client.ClientCode;
 import brachy.modularui.api.MCHelper;
 import brachy.modularui.screen.ModularContainerMenu;
 import brachy.modularui.screen.ModularScreen;
@@ -40,7 +41,7 @@ public class ClientGUI {
      * @param recipeViewerSettings custom recipe viewer settings
      */
     public static void open(@NotNull ModularScreen screen, @NotNull RecipeViewerSettingsImpl recipeViewerSettings) {
-        GuiManager.openScreen(screen, new UISettings(recipeViewerSettings));
+        ClientCode.openScreen(screen, new UISettings(recipeViewerSettings));
     }
 
     /**
@@ -53,7 +54,7 @@ public class ClientGUI {
     public static void open(@NotNull ModularScreen screen, @Nullable IntFunction<ModularContainerMenu> container) {
         UISettings settings = new UISettings();
         settings.customContainer(container);
-        GuiManager.openScreen(screen, settings);
+        ClientCode.openScreen(screen, settings);
     }
 
     /**
@@ -68,7 +69,7 @@ public class ClientGUI {
                             @Nullable IntFunction<ModularContainerMenu> container) {
         UISettings settings = new UISettings(recipeViewerSettings);
         settings.customContainer(container);
-        GuiManager.openScreen(screen, settings);
+        ClientCode.openScreen(screen, settings);
     }
 
     /**
@@ -79,7 +80,7 @@ public class ClientGUI {
      * @param settings ui settings
      */
     public static void open(@NotNull ModularScreen screen, @NotNull UISettings settings) {
-        GuiManager.openScreen(screen, settings);
+        ClientCode.openScreen(screen, settings);
     }
 
     /**

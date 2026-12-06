@@ -2,6 +2,7 @@ package brachy.modularui.screen;
 
 import brachy.modularui.ModularUI;
 import brachy.modularui.ModularUIMenuTypes;
+import brachy.modularui.client.ClientCode;
 import brachy.modularui.core.mixins.common.AbstractContainerMenuAccessor;
 import brachy.modularui.factory.GuiData;
 import brachy.modularui.utils.NetworkUtils;
@@ -89,7 +90,7 @@ public class ModularContainerMenu extends AbstractContainerMenu {
     @ApiStatus.Internal
     @OnlyIn(Dist.CLIENT)
     public void constructClientOnly() {
-        this.player = Minecraft.getInstance().player;
+        this.player = ClientCode.player();
         this.syncManager = null;
     }
 
