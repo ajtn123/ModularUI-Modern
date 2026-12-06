@@ -6,8 +6,6 @@ import brachy.modularui.drawable.GuiDraw;
 import brachy.modularui.utils.serialization.codec.CodecUtil;
 
 import net.minecraft.util.Mth;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import com.google.gson.JsonObject;
 import com.mojang.serialization.Codec;
@@ -802,7 +800,6 @@ public class Color {
      *
      * @param color argb color
      */
-    @OnlyIn(Dist.CLIENT)
     public static void setGlColor(int color) {
         if (color == 0) {
             GuiDraw.setShaderColor(0, 0, 0, 0);
@@ -818,7 +815,6 @@ public class Color {
      *
      * @param color ARGB color.
      */
-    @OnlyIn(Dist.CLIENT)
     public static void setGlColorOpaque(int color) {
         if (color == 0) {
             GuiDraw.setShaderColor(0, 0, 0, 0);
@@ -830,7 +826,6 @@ public class Color {
     /**
      * Enables the OpenGL color mask and sets its colors to white.
      */
-    @OnlyIn(Dist.CLIENT)
     public static void resetGlColor() {
         setGlColorOpaque(WHITE.main);
     }

@@ -36,8 +36,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.fluid.FluidTintSource;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.fluids.FluidStack;
@@ -598,20 +596,17 @@ public class GuiDraw {
         graphics.pose().popMatrix();
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static void drawText(GuiGraphicsExtractor graphics, String text, float x, float y,
                                 float scale, int color, boolean shadow) {
         drawText(graphics, FormattedCharSequence.forward(text, net.minecraft.network.chat.Style.EMPTY), x, y, scale,
                 color, shadow);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static void drawText(GuiGraphicsExtractor graphics, Component text, float x, float y, float scale,
                                 int color, boolean shadow) {
         drawText(graphics, text.getVisualOrderText(), x, y, scale, color, shadow);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static void drawText(GuiGraphicsExtractor graphics, FormattedCharSequence text, float x, float y,
                                 float scale, int color, boolean shadow) {
         graphics.pose().pushMatrix();
@@ -713,7 +708,6 @@ public class GuiDraw {
         drawBorderLTRB(graphics, x, y, x + w, y + h, 1, color, false);
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static void drawBorder(GuiGraphicsExtractor graphics, float x, float y, float width, float height,
                                   int color, float border) {
         drawBorderLTRB(graphics, x, y, x + width, y + height, border, color, false);

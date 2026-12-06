@@ -26,8 +26,6 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
@@ -112,7 +110,6 @@ public class GuiManager {
     }
 
     @ApiStatus.Internal
-    @OnlyIn(Dist.CLIENT)
     public static <T extends GuiData> void openFromClient(int windowId, int networkId, @NotNull UIFactory<T> factory,
                                                           @NotNull RegistryFriendlyByteBuf data,
                                                           @NotNull Player player) {
@@ -142,7 +139,6 @@ public class GuiManager {
         msm.onOpen();
     }
 
-    @OnlyIn(Dist.CLIENT)
     public static <T extends GuiData> void openFromClient(@NotNull UIFactory<T> factory, @NotNull T guiData) {
         // notify server to open the gui
         // server will send packet back to actually open the gui

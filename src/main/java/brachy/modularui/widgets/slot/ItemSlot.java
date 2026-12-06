@@ -25,8 +25,6 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.items.IItemHandlerModifiable;
 
 import lombok.Getter;
@@ -221,7 +219,6 @@ public class ItemSlot extends Widget<ItemSlot> implements IVanillaSlot, Interact
         return this;
     }
 
-    @OnlyIn(Dist.CLIENT)
     private void drawSlot(ModularGuiContext context, ModularSlot slot) {
         // TODO: NEA animations
         Screen screen = getScreen().getScreenWrapper().wrappedScreen();

@@ -8,8 +8,6 @@ import brachy.modularui.screen.RecipeViewerSettingsImpl;
 import brachy.modularui.screen.UISettings;
 
 import net.minecraft.client.gui.screens.Screen;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -19,7 +17,6 @@ import java.util.function.IntFunction;
 /**
  * Helper class to open client only GUIs. This class is safe to use inside a Modular GUI.
  */
-@OnlyIn(Dist.CLIENT)
 public class ClientGUI {
 
     private ClientGUI() {}

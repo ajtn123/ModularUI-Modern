@@ -9,8 +9,6 @@ import brachy.modularui.utils.PointF;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import lombok.Setter;
 import org.apache.commons.lang3.mutable.MutableFloat;
@@ -136,13 +134,11 @@ public class TextFieldRenderer extends TextRenderer {
                 getStartYOfLines(measuredLines.size()) + cursorPos.y * getFontHeight());
     }
 
-    @OnlyIn(Dist.CLIENT)
     public void drawMarked(GuiGraphicsExtractor graphics, float y0, float x0, float x1) {
         y0 -= 1;
         GuiDraw.drawRect(graphics, x0, y0, x1 - x0, getFontHeight(), this.markedColor);
     }
 
-    @OnlyIn(Dist.CLIENT)
     private void drawCursor(GuiGraphicsExtractor graphics, float x0, float y0) {
         x0 = (x0 - 0.8f) / this.scale;
         y0 = (y0 - 1) / this.scale;

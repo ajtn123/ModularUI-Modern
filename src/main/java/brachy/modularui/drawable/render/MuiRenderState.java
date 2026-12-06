@@ -3,8 +3,6 @@ package brachy.modularui.drawable.render;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -15,7 +13,6 @@ import org.joml.Matrix3x2f;
  * A GUI element made of arbitrary vertices. Minecraft 26.1 builds GUI geometry after the screen has been
  * extracted, so the vertices are written by a callback that receives the pose captured at submission time.
  */
-@OnlyIn(Dist.CLIENT)
 public record MuiRenderState(RenderPipeline pipeline,
                              TextureSetup textureSetup,
                              Matrix3x2f pose,

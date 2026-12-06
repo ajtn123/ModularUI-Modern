@@ -3,8 +3,6 @@ package brachy.modularui.drawable.render;
 import brachy.modularui.ModularUI;
 
 import net.minecraft.client.renderer.RenderPipelines;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.api.distmarker.OnlyIn;
 import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
@@ -15,7 +13,6 @@ import com.mojang.blaze3d.vertex.VertexFormat;
  * GUI pipelines for primitives that the vanilla GUI pipelines do not cover. Vanilla only provides quads, while
  * ModularUI draws circles, rounded rectangles, and borders as fans and strips.
  */
-@OnlyIn(Dist.CLIENT)
 public final class MuiPipelines {
 
     public static final RenderPipeline GUI_TRIANGLE_FAN = RenderPipeline.builder(RenderPipelines.GUI_SNIPPET)
