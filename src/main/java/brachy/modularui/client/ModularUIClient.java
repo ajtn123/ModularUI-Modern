@@ -30,6 +30,7 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLConstructModEvent;
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent;
@@ -63,7 +64,8 @@ public class ModularUIClient {
         forgeBus.addListener(this::onUnloadWorld);
 
         if (!ModularUI.isDataGen()) {
-            CursorHandler.init();
+            // the window does not exist yet while mods are constructed in 26.1
+            modBus.addListener(FMLClientSetupEvent.class, event -> event.enqueueWork(CursorHandler::init));
             AnimatorManager.init();
         }
     }
