@@ -7,8 +7,10 @@ import brachy.modularui.screen.viewport.ModularGuiContext;
 import brachy.modularui.theme.WidgetThemeEntry;
 import brachy.modularui.utils.TooltipLines;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenPosition;
+import net.minecraft.world.item.ItemStack;
 
 import lombok.Getter;
 import mezz.jei.api.gui.builder.IRecipeSlotBuilder;
@@ -94,8 +96,27 @@ public class JeiRecipeViewerSlot<I, T> extends RecipeViewerSlotWidget<I, JeiReci
 
     @Override
     public void draw(ModularGuiContext context, WidgetThemeEntry<?> widgetTheme) {
-        if (this.slotWidget == null) return;
+        if (this.slotWidget == null) {
+            drawUnslottedItem(context.getGraphics());
+            return;
+        }
         this.slotWidget.draw(context.getGraphics(), isHovering());
+    }
+
+    /**
+     * A slot created after JEI laid out the recipe, such as in a dynamic widget, gets no JEI slot. Draw its first
+     * item as EMI's slots would, so that the slot does not show empty.
+     */
+    private void drawUnslottedItem(GuiGraphicsExtractor graphics) {
+        if (this.entries == null || this.entries.getStacks().isEmpty()) return;
+        if (!(this.renderMappingFunction.apply(this.entries.getStacks().get(0)) instanceof ItemStack stack) ||
+                stack.isEmpty()) {
+            return;
+        }
+        int x = (getArea().width - 16) / 2;
+        int y = (getArea().height - 16) / 2;
+        graphics.item(stack, x, y);
+        graphics.itemDecorations(Minecraft.getInstance().font, stack, x, y);
     }
 
     /*
