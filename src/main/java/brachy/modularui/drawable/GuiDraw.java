@@ -598,8 +598,9 @@ public class GuiDraw {
 
     public static void drawText(GuiGraphicsExtractor graphics, String text, float x, float y,
                                 float scale, int color, boolean shadow) {
-        drawText(graphics, FormattedCharSequence.forward(text, net.minecraft.network.chat.Style.EMPTY), x, y, scale,
-                color, shadow);
+        // as Font.drawInBatch(String) did before 26.1: legacy formatting codes apply
+        drawText(graphics, net.minecraft.locale.Language.getInstance()
+                .getVisualOrder(net.minecraft.network.chat.FormattedText.of(text)), x, y, scale, color, shadow);
     }
 
     public static void drawText(GuiGraphicsExtractor graphics, Component text, float x, float y, float scale,
