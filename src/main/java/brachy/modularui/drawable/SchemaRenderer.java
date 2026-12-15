@@ -29,7 +29,9 @@ public class SchemaRenderer extends BaseSchemaRenderer {
     @Setter
     protected BooleanSupplier disableBER;
     @Setter
-    protected Consumer<SchemaRenderer> afterRender;
+    protected Consumer<SchemaRenderer> afterCompile;
+    @Setter
+    protected Consumer<PoseStack> renderAdditional;
     @Setter
     protected BiConsumer<Camera, ISchema> cameraFunc;
     @Setter
@@ -55,6 +57,11 @@ public class SchemaRenderer extends BaseSchemaRenderer {
         return this;
     }
 
+    public SchemaRenderer afterRender(Consumer<SchemaRenderer> callback) {
+        this.afterCompile = callback;
+        return this;
+    }
+
     public SchemaRenderer highlightRenderer(BlockHighlight highlight) {
         this.highlight = () -> highlight;
         this.rayTracing = true;
@@ -62,7 +69,7 @@ public class SchemaRenderer extends BaseSchemaRenderer {
     }
 
     @Override
-    protected void onSetupCamera() {
+    protected void onCameraSetup() {
         if (this.scale != null) {
             camera().scaleDistanceKeepLookAt((float) this.scale.getAsDouble());
         }
@@ -72,9 +79,9 @@ public class SchemaRenderer extends BaseSchemaRenderer {
     }
 
     @Override
-    protected void onRendered() {
-        if (this.afterRender != null) {
-            this.afterRender.accept(this);
+    protected void onCompiled() {
+        if (this.afterCompile != null) {
+            this.afterCompile.accept(this);
         }
     }
 
@@ -83,6 +90,13 @@ public class SchemaRenderer extends BaseSchemaRenderer {
                                         @NotNull BlockHitResult result) {
         if (this.highlight != null) {
             this.highlight.get().renderHighlight(poseStack, bufferSource, result, camera().pos());
+        }
+    }
+
+    @Override
+    protected void drawAdditional(PoseStack poseStack) {
+        if (this.renderAdditional != null) {
+            this.renderAdditional.accept(poseStack);
         }
     }
 
@@ -107,8 +121,9 @@ public class SchemaRenderer extends BaseSchemaRenderer {
         if (!super.equals(o)) return false;
 
         return isometric == that.isometric && rayTracing == that.rayTracing && Objects.equals(scale, that.scale) &&
-                Objects.equals(disableBER, that.disableBER) && Objects.equals(afterRender, that.afterRender) &&
-                Objects.equals(cameraFunc, that.cameraFunc) && Objects.equals(highlight, that.highlight);
+                Objects.equals(disableBER, that.disableBER) && Objects.equals(afterCompile, that.afterCompile) &&
+                Objects.equals(cameraFunc, that.cameraFunc) && Objects.equals(highlight, that.highlight) &&
+                Objects.equals(renderAdditional, that.renderAdditional);
     }
 
     @Override
@@ -116,7 +131,7 @@ public class SchemaRenderer extends BaseSchemaRenderer {
         int result = super.hashCode();
         result = 31 * result + Objects.hashCode(scale);
         result = 31 * result + Objects.hashCode(disableBER);
-        result = 31 * result + Objects.hashCode(afterRender);
+        result = 31 * result + Objects.hashCode(afterCompile);
         result = 31 * result + Objects.hashCode(cameraFunc);
         result = 31 * result + Objects.hashCode(highlight);
         result = 31 * result + Boolean.hashCode(isometric);

@@ -1,5 +1,6 @@
 package brachy.modularui.widget;
 
+import brachy.modularui.ModularUI;
 import brachy.modularui.api.ITheme;
 import brachy.modularui.api.IThemeApi;
 import brachy.modularui.api.IUIHolder;
@@ -458,6 +459,8 @@ public class Widget<W extends Widget<W>> extends AbstractWidget implements IPosi
      * @return this
      */
     public W widgetThemeKey(String s) {
+        if (!ModularUI.isClientThread()) return getThis();
+
         WidgetThemeKey<?> widgetThemeKey = WidgetThemeKey.getFromFullName(s);
         if (widgetThemeKey == null) {
             throw new IllegalArgumentException("No widget theme for id '" + s + "' exists.");
@@ -498,6 +501,8 @@ public class Widget<W extends Widget<W>> extends AbstractWidget implements IPosi
      * @return this
      */
     public W themeOverride(String theme) {
+        if (!ModularUI.isClientThread()) return getThis();
+
         if (!IThemeApi.get().hasTheme(theme)) {
             throw new IllegalArgumentException("No theme with id '" + theme + "' exists.");
         }

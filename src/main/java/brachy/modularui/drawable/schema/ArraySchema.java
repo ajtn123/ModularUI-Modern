@@ -109,6 +109,20 @@ public class ArraySchema implements ISchema {
         return BlockPos.ZERO;
     }
 
+    @Override
+    public boolean containsPos(BlockPos pos) {
+        int x = pos.getX();
+        int y = pos.getY();
+        int z = pos.getZ();
+        if (x < 0 || y < 0 || z < 0) return false;
+
+        if (x >= blocks.length) return false;
+        if (y >= blocks[x].length) return false;
+        if (z >= blocks[x][y].length) return false;
+
+        return blocks[x][y][z] != null;
+    }
+
     @NotNull
     @Override
     public Iterator<Map.Entry<BlockPos, BlockState>> iterator() {

@@ -78,6 +78,11 @@ public class MapSchema implements ISchema {
         return center;
     }
 
+    @Override
+    public boolean containsPos(BlockPos pos) {
+        return blocks.containsKey(pos.asLong());
+    }
+
     @NotNull
     @Override
     public Iterator<Map.Entry<BlockPos, BlockState>> iterator() {

@@ -20,6 +20,8 @@ public interface ISchema extends Iterable<Map.Entry<BlockPos, BlockState>> {
 
     BlockPos getOrigin();
 
+    boolean containsPos(BlockPos pos);
+
     default SchemaRenderer createRenderer() {
         return new SchemaRenderer(this);
     }

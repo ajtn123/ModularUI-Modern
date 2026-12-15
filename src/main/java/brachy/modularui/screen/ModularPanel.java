@@ -91,7 +91,6 @@ public class ModularPanel<W extends ModularPanel<W>> extends ParentWidget<W> imp
     private boolean invisible = false;
     private Animator animator;
 
-    private String themeOverride;
     private ITheme theme;
 
     private Consumer<W> onOpenAction;
@@ -821,7 +820,8 @@ public class ModularPanel<W extends ModularPanel<W>> extends ParentWidget<W> imp
 
     public ITheme getTheme() {
         if (this.theme == null) {
-            this.theme = IThemeApi.get().getThemeForScreen(this, this.themeOverride);
+            this.theme = IThemeApi.get().getThemeForScreen(this,
+                    getThemeOverride() == null ? null : getThemeOverride().getId());
         }
         return this.theme;
     }

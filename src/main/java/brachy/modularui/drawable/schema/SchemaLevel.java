@@ -237,6 +237,11 @@ public class SchemaLevel extends Level implements ISchema {
     }
 
     @Override
+    public boolean containsPos(BlockPos pos) {
+        return !getBlockState(pos).is(Blocks.VOID_AIR);
+    }
+
+    @Override
     public BlockState getBlockState(BlockPos pos) {
         if (!isLoaded(pos)) {
             // EmptyLevelChunk returns VOID_AIR so we do the same here

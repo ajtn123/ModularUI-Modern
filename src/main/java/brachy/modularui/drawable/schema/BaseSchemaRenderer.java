@@ -33,6 +33,8 @@ import net.minecraft.core.SectionPos;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -263,6 +265,7 @@ public class BaseSchemaRenderer implements IDrawable {
             geometry.renderBlocks(poseStack, bufferSource, true);
             bufferSource.endBatch();
 
+            drawAdditional(createWorldRenderPose());
             if (this.captureDebugInfo) {
                 drawBlockOutlines(poseStack, bufferSource);
             }
@@ -408,9 +411,9 @@ public class BaseSchemaRenderer implements IDrawable {
             to = exit.get();
         }
 
-        ClipContext context = new ClipContext(from, to,
+        FilteredClipContext context = new FilteredClipContext(from, to,
                 ClipContext.Block.OUTLINE,
-                ClipContext.Fluid.ANY, CollisionContext.empty());
+                ClipContext.Fluid.ANY);
         return this.renderLevel.clip(context);
     }
 
@@ -442,13 +445,45 @@ public class BaseSchemaRenderer implements IDrawable {
     }
 
     @ApiStatus.OverrideOnly
-    protected void onSetupCamera() {}
+    protected void onSetupCamera() {
+        onCameraSetup();
+    }
+
+    protected void onCameraSetup() {}
 
     /**
      * Called when the schema's geometry was rebuilt.
      */
     @ApiStatus.OverrideOnly
-    protected void onRendered() {}
+    protected void onRendered() {
+        onCompiled();
+    }
+
+    protected void onCompiled() {}
+
+    protected void drawAdditional(PoseStack poseStack) {}
+
+    protected boolean validateRayIntersection(BlockPos pos, BlockState state, @Nullable FluidState fluid) {
+        return schema.containsPos(pos);
+    }
+
+    private class FilteredClipContext extends ClipContext {
+        FilteredClipContext(Vec3 from, Vec3 to, ClipContext.Block block, ClipContext.Fluid fluid) {
+            super(from, to, block, fluid, CollisionContext.empty());
+        }
+
+        @Override
+        public VoxelShape getBlockShape(BlockState state, BlockGetter getter, BlockPos pos) {
+            return validateRayIntersection(pos, state, getter.getFluidState(pos)) ?
+                    super.getBlockShape(state, getter, pos) : Shapes.empty();
+        }
+
+        @Override
+        public VoxelShape getFluidShape(FluidState fluid, BlockGetter getter, BlockPos pos) {
+            return validateRayIntersection(pos, getter.getBlockState(pos), fluid) ?
+                    super.getFluidShape(fluid, getter, pos) : Shapes.empty();
+        }
+    }
 
     /**
      * Called while the schema is drawn, when the mouse is over a block.
