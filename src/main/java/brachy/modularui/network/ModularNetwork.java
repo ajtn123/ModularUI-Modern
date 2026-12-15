@@ -28,7 +28,8 @@ public abstract class ModularNetwork {
     // You have to make sure you are choosing the logical side you are currently on otherwise you can mess things up
     // badly,
     // since there is no validation.
-    public static final Client CLIENT = new Client();
+    // Verifying Client resolves LocalPlayer, which is absent on a dedicated server.
+    public static final Client CLIENT = brachy.modularui.ModularUI.isClientSide() ? new Client() : null;
     public static final ServerManager SERVER = new ServerManager();
 
     public static ModularNetworkSide get(boolean client) {
