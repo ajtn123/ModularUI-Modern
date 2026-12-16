@@ -1,5 +1,6 @@
 package brachy.modularui.screen;
 
+import brachy.modularui.animation.Animator;
 import brachy.modularui.api.IMuiScreen;
 import brachy.modularui.api.ITheme;
 import brachy.modularui.api.IThemeApi;
@@ -246,6 +247,9 @@ public class ModularScreen implements Renderable {
      */
     @ApiStatus.OverrideOnly
     public void onOpen() {}
+
+    /** Configures each panel's animator before it starts opening. The same animator handles popup closing. */
+    protected void configurePanelAnimation(Animator animator) {}
 
     /**
      * Called after the last panel (always the main panel) closes which closes the screen.

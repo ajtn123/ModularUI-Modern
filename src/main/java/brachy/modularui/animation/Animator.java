@@ -11,12 +11,14 @@ import java.util.function.DoublePredicate;
 
 public class Animator extends BaseAnimator<Animator> implements IAnimator {
 
+    public static final int DEFAULT_DURATION_MS = 250;
+
     @Getter
     private float min = 0.0f;
     @Getter
     private float max = 1.0f;
     @Getter
-    private int duration = 250;
+    private int duration = DEFAULT_DURATION_MS;
     @Getter
     private IInterpolation curve = Interpolation.LINEAR;
     private DoublePredicate onUpdate;

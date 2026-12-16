@@ -256,6 +256,7 @@ public class ModularPanel<W extends ModularPanel<W>> extends ParentWidget<W> imp
         WidgetTree.onUpdate(this);
         // TODO: NEA handles main panel
         if (shouldAnimate()) {
+            screen.configurePanelAnimation(getAnimator());
             getAnimator().onFinish(() -> {});
             getAnimator().reset();
             getAnimator().animate();
@@ -774,7 +775,6 @@ public class ModularPanel<W extends ModularPanel<W>> extends ParentWidget<W> imp
     }
 
     public float getAlpha() {
-        // if (ConfigHolder.INSTANCE.client.ui.animationTime == 0) return 1f;
         return getAnimator().getValue();
         // if (!ModularUI.Mods.NEA.isLoaded() || NEAConfig.openingAnimationTime == 0) return 1f;
         // return getAnimator().getValue();
@@ -789,7 +789,6 @@ public class ModularPanel<W extends ModularPanel<W>> extends ParentWidget<W> imp
         if (this.animator == null) {
             this.animator = new Animator()
                     .bounds(0f, 1f)
-                    // .duration(ConfigHolder.INSTANCE.client.ui.animationTime)
                     .curve(Interpolation.SINE_OUT); // TODO: NEA config values
             this.animator.reset(true);
         }
