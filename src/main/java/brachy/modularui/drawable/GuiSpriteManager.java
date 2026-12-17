@@ -12,9 +12,9 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Looks up ModularUI textures in the vanilla GUI atlas.
  * <p>
- * Vanilla only stitches {@code textures/gui/sprites} into that atlas. ModularUI's
- * {@code assets/minecraft/atlases/gui.json} adds a directory source for all of {@code textures/gui}, so every GUI
- * texture can be drawn from the atlas by its path relative to {@code textures/gui}.
+ * The atlas lists individual ModularUI files under their paths relative to {@code textures/gui}.
+ * A directory source would also include every other mod's GUI files. Addons can declare individual
+ * sprites with the same convention. GuiDraw binds unlisted textures directly on demand.
  */
 public final class GuiSpriteManager {
 

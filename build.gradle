@@ -94,4 +94,5 @@ test {
     useJUnitPlatform()
 
     systemProperty "unit.testing", "true"
+    systemProperty "modularui.testResources", sourceSets.main.output.resourcesDir.absolutePath
 }

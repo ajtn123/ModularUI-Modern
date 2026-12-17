@@ -1,9 +1,36 @@
 {
     "sources": [
-        {
-            "type": "directory",
-            "source": "gui",
-            "prefix": ""
-        }
+        {"type": "minecraft:single", "resource": "modularui:gui/background/background", "sprite": "modularui:background/background"},
+        {"type": "minecraft:single", "resource": "modularui:gui/background/display", "sprite": "modularui:background/display"},
+        {"type": "minecraft:single", "resource": "modularui:gui/background/display_small", "sprite": "modularui:background/display_small"},
+        {"type": "minecraft:single", "resource": "modularui:gui/background/menu", "sprite": "modularui:background/menu"},
+        {"type": "minecraft:single", "resource": "modularui:gui/background/vanilla_background", "sprite": "modularui:background/vanilla_background"},
+        {"type": "minecraft:single", "resource": "modularui:gui/icons", "sprite": "modularui:icons"},
+        {"type": "minecraft:single", "resource": "modularui:gui/icons/animated_gradient", "sprite": "modularui:icons/animated_gradient"},
+        {"type": "minecraft:single", "resource": "modularui:gui/icons/arrow_down", "sprite": "modularui:icons/arrow_down"},
+        {"type": "minecraft:single", "resource": "modularui:gui/icons/arrow_left", "sprite": "modularui:icons/arrow_left"},
+        {"type": "minecraft:single", "resource": "modularui:gui/icons/arrow_right", "sprite": "modularui:icons/arrow_right"},
+        {"type": "minecraft:single", "resource": "modularui:gui/icons/arrow_up", "sprite": "modularui:icons/arrow_up"},
+        {"type": "minecraft:single", "resource": "modularui:gui/icons/checkmark", "sprite": "modularui:icons/checkmark"},
+        {"type": "minecraft:single", "resource": "modularui:gui/icons/cross", "sprite": "modularui:icons/cross"},
+        {"type": "minecraft:single", "resource": "modularui:gui/icons/cross_tiny", "sprite": "modularui:icons/cross_tiny"},
+        {"type": "minecraft:single", "resource": "modularui:gui/icons/cursor_resize", "sprite": "modularui:icons/cursor_resize"},
+        {"type": "minecraft:single", "resource": "modularui:gui/icons/cursor_resize_diag", "sprite": "modularui:icons/cursor_resize_diag"},
+        {"type": "minecraft:single", "resource": "modularui:gui/slot/fluid", "sprite": "modularui:slot/fluid"},
+        {"type": "minecraft:single", "resource": "modularui:gui/slot/fluid_tank", "sprite": "modularui:slot/fluid_tank"},
+        {"type": "minecraft:single", "resource": "modularui:gui/slot/item", "sprite": "modularui:slot/item"},
+        {"type": "minecraft:single", "resource": "modularui:gui/tab/tabs_bottom", "sprite": "modularui:tab/tabs_bottom"},
+        {"type": "minecraft:single", "resource": "modularui:gui/tab/tabs_left", "sprite": "modularui:tab/tabs_left"},
+        {"type": "minecraft:single", "resource": "modularui:gui/tab/tabs_right", "sprite": "modularui:tab/tabs_right"},
+        {"type": "minecraft:single", "resource": "modularui:gui/tab/tabs_top", "sprite": "modularui:tab/tabs_top"},
+        {"type": "minecraft:single", "resource": "modularui:gui/widgets/base_button", "sprite": "modularui:widgets/base_button"},
+        {"type": "minecraft:single", "resource": "modularui:gui/widgets/cycle_button_demo", "sprite": "modularui:widgets/cycle_button_demo"},
+        {"type": "minecraft:single", "resource": "modularui:gui/widgets/information", "sprite": "modularui:widgets/information"},
+        {"type": "minecraft:single", "resource": "modularui:gui/widgets/mc_button", "sprite": "modularui:widgets/mc_button"},
+        {"type": "minecraft:single", "resource": "modularui:gui/widgets/mc_button_disabled", "sprite": "modularui:widgets/mc_button_disabled"},
+        {"type": "minecraft:single", "resource": "modularui:gui/widgets/mc_button_hovered", "sprite": "modularui:widgets/mc_button_hovered"},
+        {"type": "minecraft:single", "resource": "modularui:gui/widgets/progress_bar_arrow", "sprite": "modularui:widgets/progress_bar_arrow"},
+        {"type": "minecraft:single", "resource": "modularui:gui/widgets/progress_bar_mixer", "sprite": "modularui:widgets/progress_bar_mixer"},
+        {"type": "minecraft:single", "resource": "modularui:gui/widgets/toggle_config", "sprite": "modularui:widgets/toggle_config"}
     ]
 }
