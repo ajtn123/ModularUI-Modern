@@ -1,35 +1,23 @@
 [versions]
 # Recipe viewers
-
 jei = "29.54.0.123"
-
-rei = "26.1.819"
-architectury = "20.2.19"
-clothConfig = "26.1.154"
+rei = "26.1.819" # only for the mod metadata
 
 # Curios
 curios = "15.0.0+26.1.2"
 
 # Rendering & Optimizations
 sodium = "mc26.1.2-0.9.2-neoforge" # modrinth maven
-iris = "1.11.4+26.1.2-neoforge" # modrinth maven
+iris = "1.11.4+26.1-neoforge" # modrinth maven
 
 # Performance metrics & testing
 jade = "26.1.12+neoforge" # modrinth maven
 
 [libraries]
 # Recipe viewers
-
 jei-common-api = { module = "mezz.jei:jei-26.1.2-common-api", version.ref = "jei" }
 jei-forge-api = { module = "mezz.jei:jei-26.1.2-neoforge-api", version.ref = "jei" }
 jei-forge-impl = { module = "mezz.jei:jei-26.1.2-neoforge", version.ref = "jei" }
-
-rei-plugin = { module = "me.shedaniel:RoughlyEnoughItems-default-plugin-neoforge", version.ref = "rei" }
-rei-api = { module = "me.shedaniel:RoughlyEnoughItems-api-neoforge", version.ref = "rei" }
-rei-forge = { module = "me.shedaniel:RoughlyEnoughItems-neoforge", version.ref = "rei" }
-
-architectury = { module = "dev.architectury:architectury-neoforge", version.ref = "architectury" }
-clothConfig = { module = "me.shedaniel.cloth:cloth-config-neoforge", version.ref = "clothConfig" }
 
 # Curios
 curios = { module = "top.theillusivec4.curios:curios-neoforge", version.ref = "curios" }
@@ -43,6 +31,3 @@ jade = { module = "maven.modrinth:jade", version.ref = "jade" }
 
 [bundles]
 jei = ["jei-common-api", "jei-forge-api", "jei-forge-impl"]
-rei = ["rei-plugin", "rei-forge", "architectury"]
-rei-runtime = ["rei-forge", "architectury", "clothConfig"]
-

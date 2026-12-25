@@ -1,62 +1,28 @@
-String getConfig(String key) {
-    return providers.gradleProperty(key).orNull
-}
-
-def mod_id = getConfig("mod_id")
-def version = project.version
-def mod_license = getConfig("mod_license")
-def mod_name = getConfig("mod_name")
-def mod_description = getConfig("mod_description")
-def mod_url = getConfig("mod_url")
-def mod_issue_tracker = getConfig("mod_issue_tracker")
-
-String suffix = System.getenv("VERSION_SUFFIX")
-String version_toml = "$version" + (suffix ? "+$suffix" : "")
-
-tasks.register("printCiInfo") {
+tasks.register('printCiInfo') {
+    def info = ['minecraft', 'java'].collect { libs.versions."$it".get() }
     doLast {
-        println "mc_version=${libs.versions.minecraft.get()}"
-        println "java_version=${libs.versions.java.get()}"
+        println "mc_version=${info[0]}"
+        println "java_version=${info[1]}"
     }
 }
 
-// Create run-folders for non-client configs to avoid pollution of dev envs
-tasks.matching { it.name.startsWith('prepare') }.configureEach {
-    doFirst {
-        mkdir('run')
-        mkdir('run/server')
-        mkdir('run/gametest')
-        mkdir('run/data')
-    }
-}
-
-// This block of code expands all declared replace properties in the specified resource targets.
-// A missing property will result in an error. Properties are expanded using ${} Groovy notation.
-var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
-    var neoVersion = libs.versions.neoForge.get()
-    neoVersion = neoVersion.substring(0, neoVersion.lastIndexOf('.'))
-
-    var replaceProperties = [
-            version              : version_toml,
-            mod_id               : mod_id,
-            minecraft_version    : libs.versions.minecraft.get(),
-            loader_version       : libs.versions.loader.get(),
-            forge_version        : neoVersion,
-
-            jei_version          : forge.versions.jei.get(),
-            rei_version          : forge.versions.rei.get(),
-            curios_version       : forge.versions.curios.get(),
-
-            mod_license          : mod_license,
-            mod_name             : mod_name,
-            mod_description      : mod_description,
-            mod_url              : mod_url,
-            mod_issue_tracker    : mod_issue_tracker
+// Fills in the placeholders of src/main/templates. A missing property is an error.
+def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    def suffix = System.getenv('VERSION_SUFFIX')
+    def metadata = ['mod_id', 'mod_name', 'mod_description', 'mod_license', 'mod_url', 'mod_issue_tracker'].collectEntries { [it, project.property(it)] }
+    metadata += [
+            version          : project.version + (suffix ? "+$suffix" : ''),
+            minecraft_version: libs.versions.minecraft.get(),
+            forge_version    : libs.versions.neoForge.get().replaceFirst(/\.\d+$/, ''),
+            loader_version   : libs.versions.loader.get(),
+            jei_version      : forge.versions.jei.get(),
+            rei_version      : forge.versions.rei.get(),
+            curios_version   : forge.versions.curios.get(),
     ]
-    inputs.properties replaceProperties
-    expand replaceProperties
-    from "src/main/templates"
-    into "build/generated/sources/modMetadata"
+    inputs.properties metadata
+    expand metadata
+    from 'src/main/templates'
+    into layout.buildDirectory.dir('generated/sources/modMetadata')
 }
 // Include the output of "generateModMetadata" as an input directory for the build
 // this works with both building through Gradle and the IDE.

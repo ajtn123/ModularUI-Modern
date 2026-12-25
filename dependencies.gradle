@@ -1,35 +1,28 @@
 dependencies {
-    compileOnly(libs.jetbrains.annotations)
-    compileOnly(libs.mcdevAnnotations)
-
-    testImplementation 'org.hamcrest:hamcrest:2.2'
-    testImplementation 'org.junit.jupiter:junit-jupiter:5.9.2'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    compileOnly libs.jetbrains.annotations
+    compileOnly libs.mcdevAnnotations
 
     // Math Parser
     jarJar(implementation(libs.evalEx.get()))
 
     // Recipe Viewers
-    compileOnly(forge.bundles.jei)
-    compileOnly(forge.bundles.rei)
+    compileOnly forge.bundles.jei
 
     // Optional dependencies
-    compileOnly(variantOf(forge.curios) { classifier("api") })
-    compileOnly(forge.sodium)
+    compileOnly variantOf(forge.curios) { classifier('api') }
 
     // Standard runtime mods //
-    localRuntime(forge.curios)
-    localRuntime(forge.jade)
-
-    // Runtime Recipe Viewers - uncomment whichever one you want to use //
-    localRuntime(forge.jei.forge.impl)
-//    localRuntime(forge.bundles.rei.runtime)
+    localRuntime forge.curios
+    localRuntime forge.jade
+    localRuntime forge.jei.forge.impl
 
     // Client-only runtime mods //
-    clientLocalRuntime(forge.sodium)
-    clientLocalRuntime(forge.iris)
-    renderNurseCfg(libs.renderNurse)
+    clientLocalRuntime forge.sodium
+    clientLocalRuntime forge.iris
+    renderNurseCfg libs.renderNurse
 
-    // Runtime mods for the testing environment //
-    testRuntimeOnly(forge.curios)
+    // Testing environment //
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.9.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    testRuntimeOnly forge.curios
 }
