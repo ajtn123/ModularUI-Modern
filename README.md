@@ -9,7 +9,7 @@ A Minecraft library for building interfaces with panels, widgets and automatic l
 ## Licensing & Credits
 
 * [ModularUI Modern](https://github.com/brachy84/ModularUI-Modern) by brachy84 and contributors
-  - [![License](https://img.shields.io/badge/License-LGPLv3-blue.svg?style=flat-square)](LICENSE)
+  - [![License](https://img.shields.io/badge/License-LGPLv3-blue.svg)](LICENSE)
 * Archengius for the original GTCE interface library and the GTCEu team for its early improvements
 * Rongmario and CleanroomMC for establishing the standalone ModularUI project
 * miozune for the GTNH 1.7.10 port and the GregTech Modern team for the modern Minecraft port
