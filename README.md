@@ -14,4 +14,6 @@ A Minecraft library for building interfaces with panels, widgets and automatic l
 * Rongmario and CleanroomMC for establishing the standalone ModularUI project
 * miozune for the GTNH 1.7.10 port and the GregTech Modern team for the modern Minecraft port
 
+The [notices](NOTICE.md) list the licenses of included code from other projects.
+
 Thanks to all of the [contributors](https://github.com/brachy84/ModularUI-Modern/graphs/contributors)!
